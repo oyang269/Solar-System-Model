@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05070d">
+  <meta name="description" content="Explore eight planets and see what the Solar System really looks like at scale.">
+  <title>Solar System Explorer</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./script.js" defer></script>
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">◎</span> Solar System Explorer</div>
+    <button id="open-guide" type="button"><span aria-hidden="true">ⓘ</span> Scale &amp; Realism Guide</button>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div class="eyebrow"><span></span> Interactive planetary atlas</div>
+      <h1 id="title">The Solar<br> System</h1>
+      <p id="mode-description">Explore the eight worlds that orbit our Sun. Select a planet to take a closer look.</p>
+      <label class="mode-control">
+        <span>Explorer View</span>
+        <input id="scale" type="checkbox" role="switch" aria-label="True Scale Preview" aria-describedby="mode-description">
+        <span>True Scale Preview</span>
+      </label>
+    </section>
+
+    <section id="map" aria-label="Interactive orbital map">
+      <canvas id="orbits" aria-hidden="true"></canvas>
+      <div id="sun" class="sphere sun" aria-hidden="true"></div>
+      <div id="map-planets"></div>
+    </section>
+
+    <div class="map-tools" role="group" aria-label="Map controls">
+      <button id="zoom-in" aria-label="Zoom in" type="button">+</button>
+      <button id="zoom-out" aria-label="Zoom out" type="button">−</button>
+      <button id="reset" type="button">Reset View</button>
+    </div>
+
+    <aside id="details" class="details" aria-labelledby="planet-name" inert>
+      <button id="close-details" class="close" aria-label="Close planet details" type="button">×</button>
+      <div id="classification" class="eyebrow"></div>
+      <h2 id="planet-name"></h2>
+      <div class="portrait-frame"><div id="portrait" class="art" aria-hidden="true"><div class="sphere"><canvas></canvas></div></div></div>
+      <p id="overview"></p>
+      <dl id="stats"></dl>
+      <button id="follow" type="button" aria-pressed="false">Focus / Follow Planet</button>
+      <p class="data-note">Moon counts checked November 2026. Giant-planet temperatures describe the atmosphere.</p>
+      <div class="source-links">
+        <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html">JPL physical data</a>
+        <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/">NASA fact sheet</a>
+        <a id="moon-source" href="https://science.nasa.gov/solar-system/moons/">NASA moons</a>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="playback">
+      <button id="play" type="button">Ⅱ Pause</button>
+      <label class="speed" for="speed">Orbit speed <input id="speed" type="range" min="0.2" max="5" step="0.1" value="1"> <output id="speed-value" for="speed">1×</output></label>
+      <label class="orbit-toggle"><input id="orbit-lines" type="checkbox" checked> Orbit Lines</label>
+    </div>
+    <nav id="quick-select" aria-label="Quick-select planet"></nav>
+  </footer>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog"><button class="close" aria-label="Close guide">×</button></form>
+    <div class="eyebrow">Reading the map</div>
+    <h2 id="guide-title">Scale &amp; Realism Guide</h2>
+    <div class="scale-example">
+      <strong>Imagine the Sun is 100 pixels wide.</strong>
+      <p>Earth would be 0.92 pixels across and about 10,750 pixels away. Neptune would be about 3.54 pixels wide, more than 323,000 pixels from the Sun. Fit Neptune’s entire orbit on a 1,000-pixel screen and even the Sun shrinks to roughly 0.15 pixels. Most of the screen is empty space.</p>
+    </div>
+    <dl class="guide-grid">
+      <div><dt>Planet sizes</dt><dd>Explorer View enlarges planets so their features are visible. True Scale Preview uses the same kilometre-to-pixel conversion for the Sun and every planet’s mean diameter.</dd></div>
+      <div><dt>Orbital distances</dt><dd>Explorer View compresses the gaps. True Scale Preview uses mean orbital radii with the same conversion as diameters. Small map markers and labels help you locate subpixel bodies.</dd></div>
+      <div><dt>Surface features</dt><dd>Procedural artwork depicts recognizable terrain, clouds and rings. The colors and lighting are illustrative, and the portraits magnify details independently of map scale.</dd></div>
+      <div><dt>Orbital movement</dt><dd>Planets share a flat plane and move in circles at rates proportional to their real orbital periods. At 1×, one Earth year takes about a minute. The starting positions are illustrative, and the model omits eccentricity, inclination and axial rotation.</dd></div>
+    </dl>
+  </dialog>
+</body>
+</html>
