@@ -26,10 +26,10 @@ h1{font-size:clamp(2.6rem,5.5vw,6rem);line-height:.95;letter-spacing:-.075em;mar
 .mode-control input:checked{background:#294f94}
 .mode-control input:checked::before{transform:translateX(1rem)}
 .mode-control:has(input:not(:checked)) span:first-child,.mode-control:has(input:checked) span:last-child{color:var(--ink)}
-#map,#orbits,#map-planets{position:absolute;inset:0;width:100%;height:100%}
-#map{overflow:hidden;cursor:grab;touch-action:none;background:radial-gradient(ellipse at 64% 50%,#24355729,transparent 60%)}
+#map,#orbits,#world,#map-planets{position:absolute;inset:0;width:100%;height:100%}
+#map{isolation:isolate;overflow:hidden;cursor:grab;touch-action:none;background:radial-gradient(ellipse at 64% 50%,#24355729,transparent 60%)}
 #map.dragging{cursor:grabbing}
-#map-planets,#orbits,#sun{pointer-events:none}
+#map-planets,#orbits,#world,#sun{pointer-events:none}
 .sun,.planet{position:absolute;left:0;top:0}
 .sun{background:radial-gradient(circle at 36% 30%,#fffbd1,#ffd482 35%,#ff9a3c 70%,#f34a16);box-shadow:0 0 24px var(--glow,8px) #fd8c425c,0 0 65px var(--glow,8px) #e75b2536}
 .planet{background:none;border:0;padding:0;border-radius:50%;width:var(--hit);height:var(--hit);display:grid;place-items:center;pointer-events:auto}
@@ -48,7 +48,14 @@ h1{font-size:clamp(2.6rem,5.5vw,6rem);line-height:.95;letter-spacing:-.075em;mar
 .ringed::before,.ringed::after{content:"";position:absolute;inset:30% -43%;border-radius:50%;transform:rotate(var(--tilt));background:radial-gradient(ellipse,transparent 49%,var(--rings) 50% 55%,#bca88755 56% 60%,transparent 61% 63%,var(--rings) 64% 69%,#d6bf9577 70% 72%,transparent 73%)}
 .ringed::after{clip-path:polygon(0 50%,100% 50%,100% 100%,0 100%)}
 .uranus::before,.uranus::after{inset:37% -26%;background:radial-gradient(ellipse,transparent 60%,#a9dedb45 62% 64%,transparent 67%)}
-.map-tools{position:absolute;right:1rem;bottom:1rem;display:flex;gap:.35rem}
+.map-tools{position:absolute;right:1rem;bottom:1rem;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.35rem;max-width:calc(100% - 2rem)}
+#map-hint{font-size:.75rem;color:var(--muted);padding-right:.4rem}
+#pan-mode[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+#map:focus-visible{outline-offset:-3px}
+.webgl .planet .art{visibility:hidden}
+.webgl .sun{background:none}
+.webgl.true-scale .sun{box-shadow:none}
+@media(max-width:550px){#map-hint{width:100%;text-align:right}}
 .map-tools button{font-size:.875rem;background:#101727ed}
 footer{border-top:1px solid var(--line)}
 .playback{display:flex;justify-content:center;align-items:center;gap:clamp(.6rem,3vw,2rem);flex-wrap:wrap;padding:.6rem 1rem;color:var(--muted);font-size:.875rem;border-bottom:1px solid var(--line)}

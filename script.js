@@ -34,7 +34,8 @@ const orbitContext = orbitCanvas.getContext('2d');
 const starCanvas = $('stars');
 const starContext = starCanvas.getContext('2d');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const state = { playing: !reduceMotion.matches, trueScale: false, days: 0, speed: 1, zoom: 1, panX: 0, panY: 0, selected: null, following: null };
+const defaultCamera = { yaw: 0, pitch: 0.98 };
+const state = { ...defaultCamera, panMode: false, playing: !reduceMotion.matches, trueScale: false, days: 0, speed: 1, zoom: 1, panX: 0, panY: 0, selected: null, following: null };
 const viewport = {};
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
@@ -190,7 +191,6 @@ function makeButtons(planet) {
 }
 
 let lastSelector;
-let suppressMapClick = false;
 
 function updateFollow() {
   map.parentElement.classList.toggle('following', Boolean(state.following));
@@ -282,6 +282,8 @@ function resize() {
     fit: Math.max(45, Math.min(width * (compact ? .44 : .30), compact ? height - centerY - 41 : height * .45))
   });
   sizeCanvas(orbitCanvas, orbitContext, width, height);
+  $('world').width = orbitCanvas.width;
+  $('world').height = orbitCanvas.height;
   sizeCanvas(starCanvas, starContext, innerWidth, innerHeight);
 }
 
@@ -303,13 +305,201 @@ function orbitRadius(planet, index) {
   return [.19, .295, .4, .505, .635, .758, .875, 1][index] * viewport.fit * state.zoom;
 }
 
+function cameraBasis() {
+  const { yaw, pitch } = state;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  // World X/Y span the orbital plane. Positive camera Z points toward the viewer.
+  return [c, s * cp, s * sp, -s, c * cp, c * sp, 0, -sp, cp];
+}
+
+function sphereMesh() {
+  const vertices = [];
+  const point = (row, column) => {
+    const latitude = Math.PI * row / 32;
+    const longitude = TAU * (column / 48 - .5);
+    return [Math.sin(latitude) * Math.sin(longitude), Math.sin(latitude) * Math.cos(longitude),
+      Math.cos(latitude), column / 48, row / 32];
+  };
+  for (let row = 0; row < 32; row++) {
+    for (let column = 0; column < 48; column++) {
+      const a = point(row, column), b = point(row + 1, column);
+      const c = point(row, column + 1), d = point(row + 1, column + 1);
+      vertices.push(...a, ...b, ...c, ...c, ...b, ...d);
+    }
+  }
+  return vertices;
+}
+
+function ringMesh() {
+  const vertices = [];
+  const point = (step, edge) => {
+    const radius = edge ? 1.93 : 1.21;
+    const angle = TAU * step / 96;
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius, 0, edge, 0];
+  };
+  for (let step = 0; step < 96; step++) {
+    const a = point(step, 0), b = point(step, 1);
+    const c = point(step + 1, 0), d = point(step + 1, 1);
+    vertices.push(...a, ...b, ...c, ...c, ...b, ...d);
+  }
+  return vertices;
+}
+
+function makeWorldRenderer() {
+  const canvas = $('world');
+  const gl = canvas.getContext('webgl', { alpha: true, antialias: true });
+  if (!gl) return null;
+
+  const vertexSource = `
+    attribute vec3 position;
+    attribute vec2 uv;
+    uniform mat3 camera;
+    uniform vec3 center;
+    uniform vec3 clipScale;
+    uniform float radius;
+    uniform float tilt;
+    varying vec2 surfaceUV;
+    varying vec3 normal;
+    varying vec3 viewNormal;
+    void main() {
+      float c = cos(tilt), s = sin(tilt);
+      vec3 local = vec3(position.x, c * position.y - s * position.z, s * position.y + c * position.z);
+      normal = local;
+      viewNormal = camera * local;
+      surfaceUV = uv;
+      gl_Position = vec4((center + camera * local * radius) * clipScale, 1.0);
+    }`;
+  const fragmentSource = `
+    precision mediump float;
+    uniform sampler2D textureMap;
+    uniform vec3 tint;
+    uniform vec3 sunlight;
+    uniform float kind;
+    varying vec2 surfaceUV;
+    varying vec3 normal;
+    varying vec3 viewNormal;
+    void main() {
+      if (kind >= 2.0) {
+        float t = surfaceUV.x;
+        if ((t > 0.55 && t < 0.63) || (kind > 2.5 && (t < 0.15 || t > 0.73))) discard;
+        float density = 0.65 + 0.23 * sin(t * 140.0) + 0.12 * sin(t * 55.0);
+        gl_FragColor = vec4(tint * (0.72 + density * 0.28), density * (kind > 2.5 ? 0.29 : 0.83));
+        return;
+      }
+      vec3 n = normalize(normal);
+      vec3 view = normalize(viewNormal);
+      if (kind == 1.0) {
+        float granules = sin(n.x * 128.0 + sin(n.z * 110.0)) * sin(n.y * 147.0 + n.z * 93.0);
+        vec3 color = mix(vec3(1.0, 0.35, 0.08), vec3(1.0, 0.91, 0.64), sqrt(max(0.0, view.z)));
+        gl_FragColor = vec4(color + 0.065 * granules, 1.0);
+        return;
+      }
+      vec4 marks = texture2D(textureMap, surfaceUV);
+      vec3 color = mix(tint, marks.rgb, marks.a);
+      float direct = max(0.0, dot(n, sunlight));
+      float fill = max(0.0, dot(view, normalize(vec3(-0.4, -0.6, 1.0))));
+      gl_FragColor = vec4(color * (0.30 + 0.52 * direct + 0.30 * fill), 1.0);
+    }`;
+
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+
+  const uniforms = Object.fromEntries(['camera', 'center', 'clipScale', 'radius', 'tilt', 'tint', 'sunlight', 'kind']
+    .map(name => [name, gl.getUniformLocation(program, name)]));
+  const attributes = ['position', 'uv'].map(name => gl.getAttribLocation(program, name));
+  attributes.forEach(location => gl.enableVertexAttribArray(location));
+
+  function bufferMesh(vertices) {
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), gl.STATIC_DRAW);
+    return { buffer, count: vertices.length / 5 };
+  }
+
+  const sphere = bufferMesh(sphereMesh());
+  const ring = bufferMesh(ringMesh());
+  for (const planet of planets) {
+    planet.worldTexture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, planet.worldTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, planet.texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+
+  function bindMesh(mesh) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buffer);
+    gl.vertexAttribPointer(attributes[0], 3, gl.FLOAT, false, 20, 0);
+    gl.vertexAttribPointer(attributes[1], 2, gl.FLOAT, false, 20, 12);
+  }
+
+  function draw(body, kind, mesh, originX, originY) {
+    const { planet, x, y, z, diameter } = body;
+    const { width, height } = viewport;
+    gl.uniform3f(uniforms.center, originX + x - width / 2, originY + y - height / 2, z);
+    gl.uniform1f(uniforms.radius, diameter / 2);
+    gl.uniform1f(uniforms.tilt, (planet?.tilt || 0) * Math.PI / 180);
+    gl.uniform1f(uniforms.kind, kind);
+    if (planet) {
+      const rgb = (kind >= 2 ? planet.rings : planet.color).slice(1).match(/../g).slice(0, 3);
+      gl.uniform3fv(uniforms.tint, rgb.map(channel => parseInt(channel, 16) / 255));
+      gl.uniform3f(uniforms.sunlight, -Math.cos(body.angle), -Math.sin(body.angle), 0);
+      gl.bindTexture(gl.TEXTURE_2D, planet.worldTexture);
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  }
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  map.classList.add('webgl');
+
+  return (positions, sunSize, originX, originY, camera) => {
+    if (!viewport.width || !viewport.height) return;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix3fv(uniforms.camera, false, camera);
+    const depthRange = viewport.fit * state.zoom * 1.5;
+    gl.uniform3f(uniforms.clipScale, 2 / viewport.width, -2 / viewport.height, -1 / depthRange);
+    gl.disable(gl.BLEND);
+    bindMesh(sphere);
+    if (sunSize >= .25) draw({ x: 0, y: 0, z: 0, diameter: sunSize }, 1, sphere, originX, originY);
+    for (const body of positions) {
+      if (body.visible) draw(body, 0, sphere, originX, originY);
+    }
+    bindMesh(ring);
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+    for (const body of positions) {
+      if (body.visible && body.planet.rings) draw(body, body.planet === planets[6] ? 3 : 2, ring, originX, originY);
+    }
+    gl.depthMask(true);
+  };
+}
+
 function drawMap() {
   const { width, height, fit, centerX, centerY } = viewport;
+  const camera = cameraBasis();
+  const pixelsPerKm = truePixelsPerKm();
   const positions = planets.map((planet, index) => {
     const angle = planet.phase - TAU * (state.days % planet.period) / planet.period;
     const orbit = orbitRadius(planet, index);
-    return { planet, orbit, x: Math.cos(angle) * orbit, y: Math.sin(angle) * orbit };
-  });
+    const wx = Math.cos(angle) * orbit, wy = Math.sin(angle) * orbit;
+    const diameter = state.trueScale ? planet.diameter * pixelsPerKm : 2 * planet.radius * Math.min(1.16, fit / 220) * state.zoom;
+    return { planet, angle, orbit, diameter,
+      x: camera[0] * wx + camera[3] * wy,
+      y: camera[1] * wx + camera[4] * wy,
+      z: camera[2] * wx + camera[5] * wy };
+  }).sort((a, b) => a.z - b.z);
 
   if (state.following) {
     const target = positions.find(position => position.planet === state.following);
@@ -320,7 +510,6 @@ function drawMap() {
   }
   const x = centerX + state.panX;
   const y = centerY + state.panY;
-  const pixelsPerKm = truePixelsPerKm();
   const sunSize = state.trueScale ? SUN_DIAMETER * pixelsPerKm : Math.min(82, Math.max(30, fit * .31)) * state.zoom;
   const sun = $('sun');
   sun.style.width = sun.style.height = sunSize + 'px';
@@ -331,16 +520,16 @@ function drawMap() {
   orbitContext.clearRect(0, 0, width, height);
   const visibleLabels = [];
   const showOrbits = $('orbit-lines').checked;
-  for (const { planet, orbit, x: px, y: py } of positions) {
+  for (const body of positions) {
+    const { planet, orbit, diameter, x: px, y: py } = body;
     if (showOrbits) {
       orbitContext.beginPath();
       orbitContext.strokeStyle = planet === state.selected ? '#9ebcf282' : '#687ea849';
-      orbitContext.arc(x, y, orbit, 0, TAU);
+      orbitContext.ellipse(x, y, orbit, orbit * Math.cos(state.pitch), 0, 0, TAU);
       orbitContext.stroke();
     }
 
-    const diameter = state.trueScale ? planet.diameter * pixelsPerKm : 2 * planet.radius * Math.min(1.16, fit / 220) * state.zoom;
-    const hit = Math.max(26, diameter * (planet.rings ? 1.48 : 1) + 7);
+    const hit = Math.max(26, diameter * (planet.rings ? 1.93 : 1) + 7);
     const button = planet.mapButton;
     button.classList.toggle('tiny', diameter < 3);
     const label = { x: px, y: py + hit / 2 };
@@ -352,7 +541,10 @@ function drawMap() {
     planet.art.style.setProperty('--diameter', diameter + 'px');
     const offscreen = x + px + hit / 2 < 0 || x + px - hit / 2 > width || y + py + hit / 2 < 0 || y + py - hit / 2 > height;
     button.tabIndex = offscreen ? -1 : 0;
+    body.visible = !offscreen && diameter >= .15;
+    button.style.zIndex = positions.indexOf(body);
   }
+  renderer?.(positions, sunSize, x, y, camera);
 }
 
 const maxZoom = () => state.trueScale ? 4096 : 8;
@@ -375,7 +567,7 @@ function zoomBy(factor, x = viewport.centerX, y = viewport.centerY) {
 
 function resetView() {
   stopFollowing();
-  Object.assign(state, { zoom: 1, panX: 0, panY: 0 });
+  Object.assign(state, defaultCamera, { zoom: 1, panX: 0, panY: 0 });
   updateZoomControls();
 }
 
@@ -387,6 +579,13 @@ planets.forEach((planet, index) => {
   planet.texture = makeTexture(planet, index);
   makeButtons(planet);
 });
+let renderer = makeWorldRenderer();
+$('world').addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  renderer = null;
+  map.classList.remove('webgl');
+});
+$('world').addEventListener('webglcontextrestored', () => { renderer = makeWorldRenderer(); });
 resize();
 new ResizeObserver(resize).observe(map);
 window.addEventListener('resize', resize);
@@ -439,25 +638,57 @@ map.addEventListener('wheel', event => {
   zoomBy(Math.exp(-Math.max(-125, Math.min(125, event.deltaY)) * .003), event.clientX - bounds.left, event.clientY - bounds.top);
 }, { passive: false });
 
+function rotateCamera(yaw, pitch) {
+  state.yaw = yaw % TAU;
+  state.pitch = Math.max(0, Math.min(1.50, pitch));
+}
+
+$('pan-mode').addEventListener('click', event => {
+  state.panMode = !state.panMode;
+  event.currentTarget.setAttribute('aria-pressed', state.panMode);
+  $('map-hint').textContent = state.panMode ? 'Drag to pan' : 'Drag to rotate · Shift + drag to pan';
+});
+
+const arrowDirections = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+map.addEventListener('keydown', event => {
+  const direction = arrowDirections[event.key];
+  if (event.target !== map || !direction) return;
+  event.preventDefault();
+  const [dx, dy] = direction;
+  if (state.panMode || event.shiftKey) {
+    stopFollowing();
+    state.panX += dx * 24;
+    state.panY += dy * 24;
+  } else {
+    rotateCamera(state.yaw + dx * .12, state.pitch + dy * .12);
+  }
+});
+
 let drag = null;
 map.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) return;
-  suppressMapClick = false;
-  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, panX: state.panX, panY: state.panY };
+  drag = {
+    id: event.pointerId, x: event.clientX, y: event.clientY, panX: state.panX, panY: state.panY,
+    yaw: state.yaw, pitch: state.pitch, active: false, pan: state.panMode || event.shiftKey
+  };
 });
 
 map.addEventListener('pointermove', event => {
   if (drag?.id !== event.pointerId) return;
   const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-  if (!suppressMapClick && Math.hypot(dx, dy) < 5) return;
-  if (!suppressMapClick) {
-    stopFollowing();
+  if (!drag.active && Math.hypot(dx, dy) < 5) return;
+  if (!drag.active) {
+    if (drag.pan) stopFollowing();
     map.setPointerCapture(event.pointerId);
     map.classList.add('dragging');
-    suppressMapClick = true;
+    drag.active = true;
   }
-  state.panX = drag.panX + dx;
-  state.panY = drag.panY + dy;
+  if (drag.pan) {
+    state.panX = drag.panX + dx;
+    state.panY = drag.panY + dy;
+  } else {
+    rotateCamera(drag.yaw + dx * .009, drag.pitch + dy * .009);
+  }
 });
 
 function endDrag(event) {
