@@ -1,0 +1,10 @@
+{% extends "nexora_auth/base.html" %}
+{% block title %}Home · Nexora Django{% endblock %}
+{% block content %}
+<h1>Welcome, {{ request.user.username }}!</h1>
+<p>Your Django session is active.</p>
+<form method="post" action="{% url 'logout' %}">
+  {% csrf_token %}
+  <button type="submit">Log out</button>
+</form>
+{% endblock %}

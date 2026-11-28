@@ -1,8 +1,11 @@
 # Study Apps Monorepo
 
 - Deploy `solar-system/` and `study-hub/` as separate static projects. Each owns its HTML, CSS and JavaScript entry points and has no build step or shared runtime assets.
-- The Study Hub starts on the dashboard and supports hash navigation for Science, Math and History. Store the Pomodoro session and checklist in browser-local storage. Keep the lesson and quiz usable while the deployed iframe URL is being configured.
-- Set `SOLAR_SYSTEM_URL` at the top of `study-hub/script.js` to the public Solar System deployment URL. Local whole-repository previews may use the sibling Solar System folder.
+- Nexora is the buildless learning platform in `study-hub/`. Use an indigo interface, readable themes, and keyboard-accessible subject navigation.
+- Adapt six subject tracks from Kindergarten to Year 12. Use age-banded concepts with year-level practice variations. Nessie is a built-in, subject-aware tutor with no external AI service.
+- Track per-account year, checklist, Pomodoro state, Coins, XP, goal claims, eggs and pets in browser storage. Award lesson and quiz XP once per year and subject activity. Pet perks modify XP or provide quiz help. The leaderboard ranks accounts on the current browser.
+- Static authentication is a browser-local demo with duplicate username checks and a temporary six-digit verification step. Use the separate `study-hub/django_auth_backend/` for local server-side Django auth testing. The static client does not connect to Django.
+- Preserve the public `SOLAR_SYSTEM_URL` in `study-hub/script.js` and keep the inline Science simulator and standalone explorer independently deployable.
 
 ## Solar System Explorer
 

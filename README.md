@@ -1,11 +1,11 @@
 # Study Apps Monorepo
 
 - [Solar System Explorer](solar-system/) is the standalone 3D orbital map.
-- [Student Study Hub](study-hub/) includes a Pomodoro timer, study checklist, and lessons for science, math, and history.
+- [Nexora](study-hub/) includes six Kindergarten–Year 12 subject tracks, the Nessie tutor, focus tools and collectible rewards. The companion [Django auth project](study-hub/DJANGO_AUTH_README.md) runs locally.
 
 ## Vercel
 
-Import the same repository into two Vercel projects. Choose the **Other** framework preset for both projects and leave the build command blank. Set **Root Directory** to `solar-system` for the explorer and `study-hub` for the hub. Deploy the explorer first, then paste its public HTTPS URL into `SOLAR_SYSTEM_URL` at the top of `study-hub/script.js` before deploying the hub.
+Import the same repository into two Vercel projects. Choose the **Other** framework preset for both projects and leave the build command blank. Set **Root Directory** to `solar-system` for the explorer and `study-hub` for the hub. Deploy the explorer first, then confirm its public HTTPS URL in `SOLAR_SYSTEM_URL` at the top of `study-hub/script.js` before deploying the hub.
 
 ## Local preview
 

@@ -1,0 +1,12 @@
+{% extends "nexora_auth/base.html" %}
+{% block title %}{% if signup %}Sign up{% else %}Log in{% endif %} · Nexora Django{% endblock %}
+{% block content %}
+<h1>{% if signup %}Create a local account{% else %}Log in to Nexora Django{% endif %}</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">{% if signup %}Sign up{% else %}Log in{% endif %}</button>
+</form>
+{% if signup %}<p><a href="{% url 'login' %}">Log in</a></p>
+{% else %}<p><a href="{% url 'signup' %}">Create an account</a></p>{% endif %}
+{% endblock %}

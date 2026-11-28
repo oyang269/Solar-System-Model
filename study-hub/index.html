@@ -3,126 +3,156 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f6fc">
-  <meta name="description" content="Plan a focus session, track your study tasks, and explore interactive lessons.">
-  <title>Student Study Hub</title>
+  <meta name="description" content="Nexora is an interactive K–12 learning platform with lessons, study tools, and the Nessie study tutor.">
+  <title>Nexora · Learning Workspace</title>
   <link rel="stylesheet" href="./style.css">
+  <script src="./curriculum.js" defer></script>
   <script src="./script.js" defer></script>
 </head>
 <body>
-  <aside class="sidebar" aria-label="Study Hub navigation">
-    <a href="#home" class="brand"><span aria-hidden="true">✦</span> Study Hub</a>
-    <nav aria-label="Subjects">
-      <a href="#home" data-route="home" aria-current="page"><span aria-hidden="true">⌂</span>Home</a>
-      <a href="#science" data-route="science"><span aria-hidden="true">◎</span>Science</a>
-      <a href="#math" data-route="math"><span aria-hidden="true">∑</span>Math</a>
-      <a href="#history" data-route="history"><span aria-hidden="true">◷</span>History</a>
+  <aside class="sidebar">
+    <a href="#home" class="brand"><span aria-hidden="true">✦</span> Nexora</a>
+    <nav aria-label="Workspace">
+      <a href="#home" data-route="home">⌂ <span>Dashboard</span></a>
+      <a href="#nessie" data-route="nessie">✧ <span>Nessie AI</span></a>
+      <a href="#goals" data-route="goals">◇ <span>Goals &amp; Coins</span></a>
+      <a href="#leaderboard" data-route="leaderboard">▤ <span>Leaderboard</span></a>
     </nav>
+    <div class="nav-caption">Subjects</div>
+    <nav id="subjects-nav" aria-label="Subjects"></nav>
   </aside>
-
-  <main>
-    <section id="home" class="view" aria-labelledby="home-title">
-      <header class="hero">
-        <div class="eyebrow">Student Study Hub</div>
-        <h1 id="home-title" tabindex="-1">Study dashboard</h1>
-        <p>Choose a subject or make time for a focused study session.</p>
-        <a class="hero-link" href="#science">Open the Solar System Lab</a>
-      </header>
-
-      <div class="dashboard-grid">
-        <section class="card" aria-labelledby="timer-title">
-          <h2 id="timer-title">Pomodoro timer</h2>
-          <p>Focus for 25 minutes, then take a 5-minute break.</p>
-          <div class="timer-modes" role="group" aria-label="Timer mode">
-            <button type="button" data-timer="focus" aria-pressed="true">Focus</button>
-            <button type="button" data-timer="break" aria-pressed="false">Break</button>
-          </div>
-          <div class="clock" id="clock" role="timer" aria-label="Time remaining">25:00</div>
-          <div class="actions">
-            <button id="timer-toggle" type="button" class="primary">Start</button>
-            <button id="timer-reset" type="button">Reset</button>
-          </div>
-          <p id="timer-status" class="status" role="status"></p>
-        </section>
-
-        <section class="card" aria-labelledby="checklist-title">
-          <h2 id="checklist-title">Study checklist</h2>
-          <p id="task-progress"></p>
-          <form id="task-form" class="task-form">
-            <label class="visually-hidden" for="task-input">New study task</label>
-            <input id="task-input" maxlength="120" placeholder="Add a study task" required>
-            <button class="primary" type="submit">Add</button>
-          </form>
-          <ul id="tasks"></ul>
-        </section>
+  <div class="workspace">
+    <header class="topbar">
+      <label class="year-label" for="year">Year level <select id="year"></select></label>
+      <div class="top-actions">
+        <button id="settings-open" type="button">Settings</button>
+        <button id="auth-open" class="primary" type="button">Log in / Sign up</button>
       </div>
-    </section>
-
-    <section id="science" class="view" aria-labelledby="science-title" hidden>
-      <header class="page-header">
-        <div class="eyebrow">Science</div>
-        <h1 id="science-title" tabindex="-1">Solar System Lab</h1>
-        <p>Use the 3D model to compare planets, measure scale, and investigate orbital motion.</p>
-      </header>
-      <div id="lab" class="lab">
-        <iframe id="solar-frame" title="Interactive 3D Solar System Explorer" allowfullscreen hidden></iframe>
-        <p id="lab-placeholder">Set the Solar System deployment URL in <code>study-hub/script.js</code> to open the simulator here. The lesson and quiz are available below.</p>
-      </div>
-      <a id="solar-link" class="lab-link" target="_blank" rel="noopener" hidden>Open the explorer in a new tab</a>
-
-      <section class="card lesson" aria-labelledby="lesson-title">
-        <h2 id="lesson-title">Guided lesson</h2>
-        <ol>
-          <li><strong>Compare planet types.</strong> Select Earth, Jupiter, and Neptune. Compare their classifications and the details you can see in their portraits.</li>
-          <li><strong>Test the scale.</strong> Switch to True Scale Preview. Explain why most planets are hard to see when Neptune’s orbit fits on the screen.</li>
-          <li><strong>Watch an orbit.</strong> Reset the view, return to Explorer View, and compare how much of their orbits Mercury and Jupiter travel in the same time.</li>
-        </ol>
+    </header>
+    <main>
+      <section id="welcome" class="view">
+        <header class="hero">
+          <div class="eyebrow">Kindergarten to Year 12</div>
+          <h1 tabindex="-1">Make progress<br>at your own pace.</h1>
+          <p>Explore six subjects, get help from Nessie, and earn rewards as you learn.</p>
+          <button class="hero-link" id="welcome-start" type="button">Get started</button>
+        </header>
+        <p class="local-note">Demo accounts and progress are stored in this browser. Choose a password you only use for this demo.</p>
       </section>
 
-      <section class="card lesson" aria-labelledby="quiz-title">
-        <h2 id="quiz-title">Solar System quiz</h2>
-        <p>Answer all five questions to get your score and explanations.</p>
-        <form id="quiz">
-          <div id="quiz-questions"></div>
-          <div class="actions">
-            <button class="primary" type="submit">Check answers</button>
-            <button type="reset">Reset quiz</button>
+      <section id="home" class="view" hidden>
+        <header class="hero">
+          <div class="eyebrow">Learning workspace</div>
+          <h1 id="home-title" tabindex="-1"></h1>
+          <p id="student-stats"></p>
+          <a class="hero-link" href="#science">Open Science lab</a>
+        </header>
+        <section aria-labelledby="subjects-title" class="lesson">
+          <h2 id="subjects-title">Explore subjects</h2>
+          <div class="subject-grid" id="subject-cards"></div>
+        </section>
+        <div class="dashboard-grid">
+          <section class="card" aria-labelledby="timer-title">
+            <h2 id="timer-title">Pomodoro timer</h2>
+            <p>Focus for 25 minutes, then take a 5-minute break.</p>
+            <div class="timer-modes" role="group" aria-label="Timer mode">
+              <button type="button" data-timer="focus" aria-pressed="true">Focus</button>
+              <button type="button" data-timer="break" aria-pressed="false">Break</button>
+            </div>
+            <div class="clock" id="clock" role="timer" aria-label="Time remaining">25:00</div>
+            <div class="actions"><button class="primary" id="timer-toggle" type="button">Start</button><button id="timer-reset" type="button">Reset</button></div>
+            <p id="timer-status" class="status" role="status"></p>
+          </section>
+          <section class="card" aria-labelledby="checklist-title">
+            <h2 id="checklist-title">Study checklist</h2>
+            <p id="task-progress"></p>
+            <form id="task-form" class="task-form">
+              <label class="visually-hidden" for="task-input">New study task</label>
+              <input id="task-input" maxlength="120" placeholder="Add a study task" required>
+              <button class="primary" type="submit">Add</button>
+            </form>
+            <ul id="tasks"></ul>
+          </section>
+          <section class="card" aria-labelledby="music-title">
+            <h2 id="music-title">Calm study music</h2>
+            <div class="music-controls">
+              <label>Soundscape <select id="track"><option>Soft Lo-Fi Synth Pad</option><option>Gentle Rain &amp; Chimes</option><option>Warm Brown Noise</option></select></label>
+              <label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".35"></label>
+              <button class="primary" id="music-toggle" type="button">Play</button>
+            </div>
+            <p id="music-status" role="status"></p>
+          </section>
+        </div>
+      </section>
+
+      <section id="subject" class="view" hidden>
+        <header class="page-header"><div class="eyebrow" id="subject-year"></div><h1 id="subject-title" tabindex="-1"></h1><p id="subject-intro"></p></header>
+        <div id="science-lab" class="lesson" hidden>
+          <div class="actions"><button id="fullscreen" type="button" hidden>Fullscreen simulator</button></div>
+          <div class="lab" id="lab">
+            <iframe id="solar-frame" title="Interactive 3D Solar System Explorer" allowfullscreen hidden></iframe>
+            <p id="lab-placeholder">Set the Solar System deployment URL in <code>study-hub/script.js</code> to open the simulator here.</p>
           </div>
-          <p id="quiz-score" class="status" role="status"></p>
-        </form>
+          <p id="frame-status" role="status"></p>
+        </div>
+        <section class="card lesson" id="visual-card"><h2 id="visual-title"></h2><div id="visual"></div></section>
+        <section class="card lesson"><h2>Guided lesson</h2><div id="lesson-copy"></div><button class="primary" id="complete-lesson" type="button">Complete lesson</button></section>
+        <section class="card lesson">
+          <h2>Knowledge check</h2>
+          <form id="quiz"><div id="quiz-questions"></div><div class="actions"><button class="primary" type="submit">Check answers</button><button type="reset">Reset quiz</button></div><p id="quiz-score" class="status" role="status"></p></form>
+        </section>
       </section>
-    </section>
 
-    <section id="math" class="view" aria-labelledby="math-title" hidden>
-      <header class="page-header">
-        <div class="eyebrow">Math</div>
-        <h1 id="math-title" tabindex="-1">Ratios and proportions</h1>
-        <p>Use a scale model to turn enormous distances into numbers you can work with.</p>
-      </header>
-      <section class="card lesson" aria-labelledby="math-practice-title">
-        <h2 id="math-practice-title">Practice</h2>
-        <p>In a scale drawing, 1 astronomical unit (AU) covers 4 cm. Earth is about 1 AU from the Sun, and Jupiter is about 5.2 AU away.</p>
-        <details><summary>How far from the Sun should you draw Jupiter?</summary><p>20.8 cm. Multiply 5.2 AU by 4 cm per AU.</p></details>
-        <details><summary>A planet is drawn 6 cm from the Sun. How many AU is that?</summary><p>1.5 AU. Divide 6 cm by 4 cm per AU.</p></details>
+      <section id="nessie" class="view" hidden>
+        <header class="page-header"><div class="eyebrow">Study tutor</div><h1 tabindex="-1">Meet Nessie <span class="mascot" aria-hidden="true">🦕</span></h1><p>Get an explanation, a hint, or a study plan from Nexora’s built-in tutor.</p></header>
+        <section class="card chat-card">
+          <div id="tutor-subjects" class="pills" role="group" aria-label="Tutor subject"></div>
+          <div id="chat-log" role="log" aria-label="Conversation"></div>
+          <div id="quick-prompts" class="pills" aria-label="Quick prompts">
+            <button type="button">Explain the lesson</button><button type="button">Give me a hint</button><button type="button">Make a study plan</button>
+          </div>
+          <form id="chat-form" class="task-form"><label for="chat-input" class="visually-hidden">Message Nessie</label><input id="chat-input" required maxlength="300" placeholder="Ask Nessie a question"><button class="primary" type="submit">Send</button></form>
+        </section>
       </section>
-    </section>
 
-    <section id="history" class="view" aria-labelledby="history-title" hidden>
-      <header class="page-header">
-        <div class="eyebrow">History</div>
-        <h1 id="history-title" tabindex="-1">How we mapped the Solar System</h1>
-        <p>Three milestones that changed how people understood the planets.</p>
-      </header>
-      <section class="card lesson" aria-labelledby="history-timeline-title">
-        <h2 id="history-timeline-title">Timeline</h2>
-        <dl class="timeline">
-          <div><dt>1543</dt><dd>Nicolaus Copernicus publishes his Sun-centered model of planetary motion.</dd></div>
-          <div><dt>1610</dt><dd>Galileo Galilei observes four moons orbiting Jupiter, showing that some celestial bodies orbit something other than Earth.</dd></div>
-          <div><dt>1846</dt><dd>Neptune is observed near a position predicted from irregularities in Uranus’s orbit.</dd></div>
-        </dl>
-        <details><summary>Which milestone used one planet to locate another?</summary><p>Neptune’s discovery. Changes in Uranus’s motion helped astronomers predict where to look.</p></details>
+      <section id="goals" class="view" hidden>
+        <header class="page-header"><div class="eyebrow">Rewards</div><h1 tabindex="-1">Goals &amp; Coins</h1><p id="wallet"></p></header>
+        <section class="card"><h2>Study goals</h2><div id="goal-list"></div></section>
+        <div class="dashboard-grid">
+          <section class="card"><h2>Number jackpot</h2><p>Spend 50 Coins. Three matching digits win a Mystery Egg.</p>
+            <div id="reels" class="reels" aria-label="Jackpot reels"><span>–</span><span>–</span><span>–</span></div>
+            <div class="actions"><button id="spin" class="primary" type="button">Spin · 50 Coins</button><button id="hatch" type="button">Hatch egg</button></div>
+            <p id="jackpot-status" class="status" role="status"></p>
+          </section>
+          <section class="card"><h2>Pet collection</h2><p>Equip one pet for its study perk.</p><div id="pets"></div></section>
+        </div>
       </section>
-    </section>
-  </main>
+
+      <section id="leaderboard" class="view" hidden>
+        <header class="page-header"><div class="eyebrow">Rankings</div><h1 tabindex="-1">Leaderboard</h1><p>Compare XP with other accounts registered in this browser.</p></header>
+        <section class="card table-scroll"><table><thead><tr><th scope="col">Rank</th><th scope="col">Student</th><th scope="col">XP</th><th scope="col">Level</th><th scope="col">Active pet</th></tr></thead><tbody id="ranking"></tbody></table></section>
+      </section>
+      <p id="app-status" class="visually-hidden" role="status"></p>
+    </main>
+  </div>
+
+  <dialog id="settings"><form method="dialog" class="dialog-heading"><h2>Theme &amp; background</h2><button aria-label="Close settings">×</button></form><div id="themes" class="theme-grid"></div></dialog>
+  <dialog id="auth" aria-labelledby="auth-title">
+    <form method="dialog" class="dialog-heading"><h2 id="auth-title">Nexora account</h2><button aria-label="Close account dialog">×</button></form>
+    <div class="pills" id="auth-tabs" role="group" aria-label="Account action"><button type="button" data-auth="login">Log in</button><button type="button" data-auth="signup">Sign up</button></div>
+    <form id="credentials">
+      <label>Username <input id="username" required maxlength="24" autocomplete="username" aria-describedby="username-status"></label>
+      <p id="username-status" role="status"></p>
+      <label>Demo password <input id="password" type="password" required minlength="8" autocomplete="current-password"></label>
+      <button id="auth-submit" class="primary" type="submit">Log in</button>
+    </form>
+    <form id="verification" hidden>
+      <p class="demo-code">Demo verification code <strong id="mfa-display"></strong></p>
+      <label>Six-digit code <input id="mfa-input" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+      <div class="actions"><button class="primary" type="submit">Verify</button><button id="auth-back" type="button">Back</button></div>
+    </form>
+    <div id="signout" hidden><p id="signout-copy"></p><button class="primary" id="logout" type="button">Log out</button></div>
+    <p id="auth-status" class="status" role="status"></p>
+  </dialog>
 </body>
 </html>
