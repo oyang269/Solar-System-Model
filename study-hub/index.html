@@ -7,6 +7,7 @@
   <title>Nexora · Learning Workspace</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./curriculum.js" defer></script>
+  <script src="./topics.js" defer></script>
   <script src="./script.js" defer></script>
 </head>
 <body>
@@ -15,7 +16,7 @@
     <nav aria-label="Workspace">
       <a href="#home" data-route="home">⌂ <span>Dashboard</span></a>
       <a href="#nessie" data-route="nessie">✧ <span>Nessie AI</span></a>
-      <a href="#goals" data-route="goals">◇ <span>Goals &amp; Coins</span></a>
+      <a href="#missions" data-route="missions">◇ <span>Mission HQ</span></a>
       <a href="#leaderboard" data-route="leaderboard">▤ <span>Leaderboard</span></a>
     </nav>
     <div class="nav-caption">Subjects</div>
@@ -45,7 +46,7 @@
           <div class="eyebrow">Learning workspace</div>
           <h1 id="home-title" tabindex="-1"></h1>
           <p id="student-stats"></p>
-          <a class="hero-link" href="#science">Open Science lab</a>
+          <div class="hero-actions"><a class="hero-link" href="#science">Open Science lab</a><button class="hero-link" id="import-home" type="button">Import Study Material</button></div>
         </header>
         <section aria-labelledby="subjects-title" class="lesson">
           <h2 id="subjects-title">Explore subjects</h2>
@@ -76,10 +77,12 @@
           <section class="card" aria-labelledby="music-title">
             <h2 id="music-title">Calm study music</h2>
             <div class="music-controls">
-              <label>Soundscape <select id="track"><option>Soft Lo-Fi Synth Pad</option><option>Gentle Rain &amp; Chimes</option><option>Warm Brown Noise</option></select></label>
+              <label>Soundscape <select id="track"><option>Midnight Lo-Fi Rhodes</option><option>Soft Rain &amp; Piano</option><option>Deep Focus Warm Pad</option><option>Cafe Study Ambience</option><option>Celestial Calm</option></select></label>
               <label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".35"></label>
               <button class="primary" id="music-toggle" type="button">Play</button>
             </div>
+            <label class="audio-import">Custom Audio Import <input id="custom-audio" type="file" accept=".mp3,.wav,.ogg,audio/mpeg,audio/wav,audio/ogg"></label>
+            <audio id="audio-file" preload="metadata"></audio>
             <p id="music-status" role="status"></p>
           </section>
         </div>
@@ -87,6 +90,8 @@
 
       <section id="subject" class="view" hidden>
         <header class="page-header"><div class="eyebrow" id="subject-year"></div><h1 id="subject-title" tabindex="-1"></h1><p id="subject-intro"></p></header>
+        <nav id="topic-folders" class="pills folder-nav" aria-label="Subtopic folders"></nav>
+        <div class="actions"><button class="primary" id="import-subject" type="button">Import Study Material</button><button id="material-jump" type="button" hidden>View study materials</button></div>
         <div id="science-lab" class="lesson" hidden>
           <div class="actions"><button id="fullscreen" type="button" hidden>Fullscreen simulator</button></div>
           <div class="lab" id="lab">
@@ -101,28 +106,33 @@
           <h2>Knowledge check</h2>
           <form id="quiz"><div id="quiz-questions"></div><div class="actions"><button class="primary" type="submit">Check answers</button><button type="reset">Reset quiz</button></div><p id="quiz-score" class="status" role="status"></p></form>
         </section>
+        <section class="card lesson" id="material-library" hidden><h2 id="material-heading" tabindex="-1">Study materials</h2><div id="material-list"></div></section>
       </section>
 
       <section id="nessie" class="view" hidden>
-        <header class="page-header"><div class="eyebrow">Study tutor</div><h1 tabindex="-1">Meet Nessie <span class="mascot" aria-hidden="true">🦕</span></h1><p>Get an explanation, a hint, or a study plan from Nexora’s built-in tutor.</p></header>
+        <header class="page-header"><div class="eyebrow">Study tutor</div><h1 tabindex="-1">Meet Nessie <span class="mascot" aria-hidden="true">🦕</span></h1><p>Ask about your notes or the curriculum. Enable Wikipedia lookup for questions beyond your study materials.</p></header>
         <section class="card chat-card">
           <div id="tutor-subjects" class="pills" role="group" aria-label="Tutor subject"></div>
           <div id="chat-log" role="log" aria-label="Conversation"></div>
           <div id="quick-prompts" class="pills" aria-label="Quick prompts">
             <button type="button">Explain the lesson</button><button type="button">Give me a hint</button><button type="button">Make a study plan</button>
           </div>
+          <label class="web-option"><input id="web-lookup" type="checkbox"> Allow Wikipedia lookup for unmatched questions</label>
+          <p id="thinking" class="thinking" role="status" hidden>Nessie is researching &amp; thinking<span aria-hidden="true">…</span></p>
           <form id="chat-form" class="task-form"><label for="chat-input" class="visually-hidden">Message Nessie</label><input id="chat-input" required maxlength="300" placeholder="Ask Nessie a question"><button class="primary" type="submit">Send</button></form>
         </section>
       </section>
 
       <section id="goals" class="view" hidden>
-        <header class="page-header"><div class="eyebrow">Rewards</div><h1 tabindex="-1">Goals &amp; Coins</h1><p id="wallet"></p></header>
+        <header class="page-header"><div class="eyebrow">Rewards</div><h1 tabindex="-1">Mission HQ</h1><p id="wallet"></p></header>
         <section class="card"><h2>Study goals</h2><div id="goal-list"></div></section>
         <div class="dashboard-grid">
-          <section class="card"><h2>Number jackpot</h2><p>Spend 50 Coins. Three matching digits win a Mystery Egg.</p>
-            <div id="reels" class="reels" aria-label="Jackpot reels"><span>–</span><span>–</span><span>–</span></div>
-            <div class="actions"><button id="spin" class="primary" type="button">Spin · 50 Coins</button><button id="hatch" type="button">Hatch egg</button></div>
-            <p id="jackpot-status" class="status" role="status"></p>
+          <section class="card"><h2>Rock–Paper–Scissors Battle Arena</h2><p>Each round costs 100 Coins. Win a Mystery Egg, get your Coins back on a draw, or try again after a loss.</p>
+            <div class="actions" id="arena-moves" role="group" aria-label="Choose your move">
+              <button type="button" data-move="Rock">✊ Rock</button><button type="button" data-move="Paper">✋ Paper</button><button type="button" data-move="Scissors">✌ Scissors</button>
+            </div>
+            <p id="arena-status" class="status arena-status" role="status"></p>
+            <button id="hatch" type="button">Hatch egg</button>
           </section>
           <section class="card"><h2>Pet collection</h2><p>Equip one pet for its study perk.</p><div id="pets"></div></section>
         </div>
@@ -136,6 +146,18 @@
     </main>
   </div>
 
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form method="dialog" class="dialog-heading"><h2 id="import-title">Import Study Material</h2><button aria-label="Close import">×</button></form>
+    <form id="import-form">
+      <div class="model-controls"><label>Subject <select id="import-area" required></select></label><label>Subtopic <select id="import-topic" required></select></label></div>
+      <label>Title <input id="import-name" maxlength="100" placeholder="Optional for uploaded files"></label>
+      <label>Attach a text file <input id="import-file" type="file" accept=".txt,.md,.json,.csv"></label>
+      <label>Or paste notes <textarea id="import-text" rows="6" maxlength="60000" placeholder="Try a term and definition or a paragraph from class."></textarea></label>
+      <p>Files and notes stay in this browser. Use up to 60 KB per import.</p>
+      <button class="primary" type="submit">Save study material</button>
+      <p id="import-status" role="status"></p>
+    </form>
+  </dialog>
   <dialog id="settings"><form method="dialog" class="dialog-heading"><h2>Theme &amp; background</h2><button aria-label="Close settings">×</button></form><div id="themes" class="theme-grid"></div></dialog>
   <dialog id="auth" aria-labelledby="auth-title">
     <form method="dialog" class="dialog-heading"><h2 id="auth-title">Nexora account</h2><button aria-label="Close account dialog">×</button></form>

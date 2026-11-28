@@ -2,9 +2,12 @@
 
 - Deploy `solar-system/` and `study-hub/` as separate static projects. Each owns its HTML, CSS and JavaScript entry points and has no build step or shared runtime assets.
 - Nexora is the buildless learning platform in `study-hub/`. Use an indigo interface, readable themes, and keyboard-accessible subject navigation.
-- Adapt six subject tracks from Kindergarten to Year 12. Use age-banded concepts with year-level practice variations. Nessie is a built-in, subject-aware tutor with no external AI service.
-- Track per-account year, checklist, Pomodoro state, Coins, XP, goal claims, eggs and pets in browser storage. Award lesson and quiz XP once per year and subject activity. Pet perks modify XP or provide quiz help. The leaderboard ranks accounts on the current browser.
-- Static authentication is a browser-local demo with duplicate username checks and a temporary six-digit verification step. Use the separate `study-hub/django_auth_backend/` for local server-side Django auth testing. The static client does not connect to Django.
+- Organize all six K–Y12 subjects into subtopic folders. Science keeps an inline astronomy simulator. Use age-banded explanations, interactive models, question variants, and copyable Django mastery examples.
+- Store imported notes per browser account, subject, and subtopic. Generate extractive summaries, flashcards, and quiz questions locally. Treat every note as text and never send note contents to online services.
+- Nessie retrieves imported notes and built-in lessons before offering a Wikimedia search. Only explicit web-enabled questions are sent to Wikipedia. Show source citations, a bounded thinking indicator, and honest offline/no-match states.
+- Mission HQ retains daily and milestone missions. Rock–Paper–Scissors costs 100 Coins, refunds draws, and awards a collectible egg on a win. Persist pending round outcomes once to avoid duplicate charges or rewards. Keep per-account progress, XP and pet buffs in browser storage.
+- Generate curated low-pass ambient arrangements with Web Audio. Play imported audio using temporary object URLs and release them when replaced or signed out.
+- Static authentication stays a browser-local demo. The separate Django companion uses database-backed users, sessions and authenticator-app TOTP. Use `.env.local` for an isolated Neon development branch, with SQLite fallback and isolated SQLite test settings. Keep secrets and CLI context out of Git and the Vercel deploy.
 - Preserve the public `SOLAR_SYSTEM_URL` in `study-hub/script.js` and keep the inline Science simulator and standalone explorer independently deployable.
 
 ## Solar System Explorer

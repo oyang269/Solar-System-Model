@@ -1,7 +1,7 @@
 # Study Apps Monorepo
 
 - [Solar System Explorer](solar-system/) is the standalone 3D orbital map.
-- [Nexora](study-hub/) includes six Kindergarten–Year 12 subject tracks, the Nessie tutor, focus tools and collectible rewards. The companion [Django auth project](study-hub/DJANGO_AUTH_README.md) runs locally.
+- [Nexora](study-hub/) includes six Kindergarten–Year 12 subject tracks, study-material imports, the Nessie tutor, ambient audio and the Mission HQ arena. The companion [Django auth project](study-hub/DJANGO_AUTH_README.md) runs locally with SQLite or a Neon development branch.
 
 ## Vercel
 
