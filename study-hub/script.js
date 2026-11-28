@@ -16,8 +16,6 @@ let route = null;
 let currentTopic = null;
 let tutorSubject = 'science';
 let quizQuestions = [];
-let quizRevision = 0;
-let usedElimination = new Set();
 const yearName = year => year === 0 ? 'Kindergarten' : 'Year ' + year;
 const profile = () => accounts[signedIn]?.profile;
 const activeYear = () => profile()?.year ?? Number($('year').value);
@@ -288,25 +286,19 @@ function updateIdentity() {
 function todayKey(now = new Date()) {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
 }
-function track(event, day = todayKey()) {
-  const user = profile();
+function noteActivity(user, event, day = todayKey()) {
   user.totals[event] = (user.totals[event] || 0) + 1;
   const daily = user.daily[day] ||= {};
   daily[event] = (daily[event] || 0) + 1;
+}
+function track(event, day = todayKey()) {
+  const user = profile();
+  noteActivity(user, event, day);
   persist();
   renderStatBadges(user);
 }
-function award(kind, subject) {
-  const user = profile();
-  const key = progressKey(kind, subject);
-  if (user.completed[key]) return 0;
-  const amount = (kind === 'lesson' ? 30 : 50) * (pets[user.equipped]?.buff === 'double' ? 2 : 1);
-  user.completed[key] = true;
-  user.xp += amount;
-  track(kind);
-  if (kind === 'lesson' && subject === 'django') track('django');
-  updateIdentity();
-  return amount;
+function studyXp(amount) {
+  return amount * (pets[profile().equipped]?.buff === 'double' ? 2 : 1);
 }
 
 function navigate(focus = false, force = false) {
@@ -424,10 +416,6 @@ function lessonFor(subject, topic = Object.keys(topicCatalog[subject])[0], year 
   const [title, foundation, extension, task, basic, applied] = topicCatalog[subject][topic];
   return [title, year < 7 ? foundation : extension, task, ...(year < 7 ? [basic] : [applied, basic])];
 }
-function activeLesson(subject = route) { return lessonFor(subject, currentTopic); }
-function progressKey(kind, subject) {
-  return [kind, subject, activeYear(), currentTopic === 'astronomy' ? null : currentTopic].filter(value => value !== null).join(':');
-}
 const yearlyPractice = [
   'Point to one example and name it.',
   'Choose two examples and say what you notice.',
@@ -458,10 +446,6 @@ $('fullscreen').addEventListener('click', async () => {
   try { await $('solar-frame').requestFullscreen(); }
   catch { $('frame-status').textContent = 'Fullscreen is unavailable here. The inline simulator is still available.'; }
 });
-function formatLesson(subject) {
-  const [topic, explanation, modelTask] = activeLesson(subject);
-  $('lesson-copy').replaceChildren(element('h3', topic), element('p', explanation), element('p', modelTask), element('p', yearlyPractice[activeYear()]));
-}
 let jumpToSimulator = false;
 
 function focusSimulator() {
@@ -495,13 +479,7 @@ function renderSubject(subject) {
   $('subject-art').parentElement.style.setProperty('--subject-ink', 'color-mix(in srgb,' + info.color + ' 62%, #fff)');
   $('topic-folders').style.setProperty('--folder-color', info.color);
   $('subject-intro').textContent = topicCatalog[subject][currentTopic][0];
-  $('topic-folders').replaceChildren(...Object.entries(topicCatalog[subject]).map(([id, [name]]) => {
-    const link = element('a', name, 'folder');
-    link.href = '#' + subject + '/' + id;
-    link.prepend(iconFor('folders'));
-    if (id === currentTopic) link.setAttribute('aria-current', 'location');
-    return link;
-  }));
+  updateFolderLinks(subject);
   $('visual-title').textContent = info.visual;
   $('science-lab').hidden = !astronomy;
   $('visual-card').hidden = astronomy;
@@ -514,24 +492,24 @@ function renderSubject(subject) {
         if (route === 'science' && currentTopic === 'astronomy') focusSimulator();
       });
     }
-  }
-  else renderTopicModel(subject, currentTopic, band);
-  formatLesson(subject);
-  updateLessonButton();
+  } else renderTopicModel(subject, currentTopic, band);
   renderMaterialLibrary();
-  renderQuiz();
+  renderCourse();
 }
 
-function updateLessonButton() {
-  const done = profile().completed[progressKey('lesson', route)];
-  $('complete-lesson').disabled = Boolean(done);
-  $('complete-lesson').textContent = done ? 'Lesson completed' : 'Complete lesson';
+function updateFolderLinks(subject) {
+  $('topic-folders').replaceChildren(...Object.entries(topicCatalog[subject]).map(([id, [name]]) => {
+    const link = element('a', name, 'folder');
+    link.href = '#' + subject + '/' + id;
+    link.prepend(iconFor('folders'));
+    const done = passedLessonCount(courseRecord(subject, id));
+    const details = element('span', undefined, 'folder-details');
+    details.append(element('span', done + ' / 10 lessons completed', 'folder-progress-label'), progressStrip(done / 10));
+    link.append(details);
+    if (id === currentTopic) link.setAttribute('aria-current', 'location');
+    return link;
+  }));
 }
-$('complete-lesson').addEventListener('click', () => {
-  const earned = award('lesson', route);
-  $('app-status').textContent = earned ? 'Lesson complete. ' + earned + ' XP earned.' : 'Lesson already completed.';
-  updateLessonButton();
-});
 
 function makeSelect(label, options) {
   const wrapper = element('label', label + ' ');
@@ -1087,61 +1065,301 @@ function shuffled(array) {
   }
   return result;
 }
-function renderQuiz() {
-  const source = activeLesson().slice(3);
+const selectedCourseItems = new Map();
+const lessonsPerCourse = 10;
+const passMark = 4;
+
+function courseKey(subject = route, topic = currentTopic) {
+  return [activeYear(), subject, topic].join('/');
+}
+function courseRecord(subject = route, topic = currentTopic, create = false) {
+  const user = profile();
+  const key = courseKey(subject, topic);
+  if (!create) return user.courses?.[key];
+  const courses = user.courses ||= {};
+  return courses[key] ||= { lessons: {} };
+}
+function passedLessonCount(record) {
+  return Object.values(record?.lessons || {}).filter(entry => entry.passed).length;
+}
+function unlockedLesson(record) {
+  let index = 0;
+  while (index < lessonsPerCourse && record?.lessons[index]?.passed) index++;
+  return index;
+}
+function courseItem() {
+  const key = signedIn + ':' + courseKey();
+  const next = unlockedLesson(courseRecord());
+  const selection = selectedCourseItems.get(key);
+  if (next === lessonsPerCourse && selection === 'capstone') return selection;
+  if (Number.isInteger(selection) && selection <= next) return selection;
+  return Math.min(next, lessonsPerCourse - 1);
+}
+function selectCourseItem(item) {
+  const next = unlockedLesson(courseRecord());
+  if (item === 'capstone' ? next !== lessonsPerCourse : !Number.isInteger(item) || item < 0 || item > next || item >= lessonsPerCourse) return;
+  selectedCourseItems.set(signedIn + ':' + courseKey(), item);
+  renderCourse();
+  $('coursework-title').focus();
+}
+function renderSyllabus() {
+  const record = courseRecord();
+  const next = unlockedLesson(record);
+  const done = passedLessonCount(record);
+  const selected = courseItem();
+  const stamp = element('span', done + ' / 10 lessons completed · ' + yearName(activeYear()));
+  $('course-progress').replaceChildren(stamp, progressStrip(done / lessonsPerCourse));
+  $('lesson-list').replaceChildren(...syllabuses[currentTopic].lessons.map(({ term }, index) => {
+    const attempt = record?.lessons[index];
+    const item = element('li');
+    const button = action('Lesson ' + (index + 1) + ' · ' + term, () => selectCourseItem(index));
+    button.disabled = index > next;
+    button.setAttribute('aria-current', index === selected ? 'step' : 'false');
+    item.append(button);
+    let note = index > next ? 'Locked' : attempt?.passed ? 'Passed' : 'Ready';
+    if (attempt) note += ' · Best ' + attempt.best + '/5';
+    item.append(element('span', note, 'lesson-marker'));
+    return item;
+  }));
+  $('capstone-open').disabled = next !== lessonsPerCourse;
+  $('capstone-open').setAttribute('aria-pressed', selected === 'capstone');
+  $('capstone-summary').textContent = record?.capstone?.best
+    ? 'Best capstone · ' + record.capstone.best.percent + '% · ' + record.capstone.best.letter
+    : next === lessonsPerCourse ? 'All lessons passed. The capstone is ready.'
+      : 'Pass all ten application checks to unlock the capstone.';
+  const nextButton = $('next-lesson');
+  nextButton.hidden = selected === 'capstone' || !record?.lessons[selected]?.passed;
+  nextButton.textContent = selected === lessonsPerCourse - 1 ? 'Open final capstone' : 'Next lesson';
+}
+$('capstone-open').addEventListener('click', () => selectCourseItem('capstone'));
+$('next-lesson').addEventListener('click', () => {
+  const item = courseItem();
+  if (typeof item === 'number') selectCourseItem(item === lessonsPerCourse - 1 ? 'capstone' : item + 1);
+});
+
+const studyLens = {
+  science: ['Find the object or process you can see.', 'Use the observation to identify the process and explain what changes.', 'Distinguish the observation from the explanation. Identify an assumption or a variable you would control.'],
+  math: ['Point to each number or shape before deciding what to do.', 'Write the quantities and units first, then show each operation.', 'Check the calculation in reverse and describe when the rule would no longer apply.'],
+  english: ['Read the words aloud and point to the clue.', 'Quote a precise word or phrase and explain why it is relevant.', 'Compare an alternative reading and use specific evidence to justify your choice.'],
+  history: ['Find out who was involved and what happened first.', 'Separate the event from the evidence someone left about it.', 'Distinguish an inference from a fact, then consider whose evidence would test the inference.'],
+  geography: ['Picture where it happens. Point to the place or feature.', 'Connect what you see to a process and identify the scale you are using.', 'Explain how scale, conditions or unequal exposure could change the conclusion.'],
+  django: ['Read one line at a time and say what you expect to happen.', 'Trace the input, the line that handles it, and the output.', 'Identify the component responsible, then predict what evidence a failing test would provide.']
+};
+function renderCoursework() {
+  const item = courseItem();
+  const course = syllabuses[currentTopic];
+  const copy = $('lesson-copy');
+  if (item === 'capstone') {
+    $('coursework-title').textContent = 'Final capstone assessment';
+    copy.replaceChildren(element('p', course.project),
+      element('p', 'Complete the ten-question mastery exam and all ten decisions in the applied task. Each part counts for half of the final grade.'));
+    return;
+  }
+
+  const lesson = course.lessons[item];
   const year = activeYear();
-  quizQuestions = Array.from({ length: Math.min(source.length, currentTopic === 'astronomy' ? 5 : 2) }, (_, offset) => source[(year + offset) % source.length]).concat(importQuestions(route, currentTopic, year))
-    .map(([prompt, answer, ...wrong]) => ({ prompt, answer, choices: shuffled([answer, ...wrong]), wrong }));
-  quizRevision++;
-  usedElimination = new Set();
-  const buff = pets[profile().equipped]?.buff;
-  $('quiz-score').textContent = '';
-  $('quiz-questions').replaceChildren(...quizQuestions.map(({ prompt, answer, choices, wrong }, index) => {
-    const field = document.createElement('fieldset');
-    field.append(element('legend', (index + 1) + '. ' + prompt));
-    const incorrect = [];
-    for (const choice of choices) {
-      const label = element('label', undefined, 'quiz-option');
-      const input = document.createElement('input');
-      Object.assign(input, { type: 'radio', name: 'question-' + index, value: choice, required: true });
-      label.append(input, element('span', choice));
-      field.append(label);
-      if (choice !== answer) incorrect.push(input);
-    }
-    const feedback = element('p', '', 'quiz-feedback');
-    feedback.id = 'feedback-' + index;
-    field.setAttribute('aria-describedby', feedback.id);
-    const perk = element('div', undefined, 'actions');
-    const clue = element('p', '', 'perk-note');
-    clue.setAttribute('role', 'status');
-    if (buff === 'hint') {
-      perk.append(action('Ask Nessie for a clue', () => {
-        clue.textContent = 'Clue · Rule out “' + wrong[0] + '”. In the lesson, look for this idea: ' + activeLesson()[1].split('. ')[0] + (activeLesson()[1].split('. ')[0].endsWith('.') ? '' : '.');
+  const depth = year <= 2 ? 0 : year <= 6 ? 1 : 2;
+  $('coursework-title').textContent = 'Lesson ' + (item + 1) + ' · ' + lesson.term;
+  const steps = document.createElement('ol');
+  const vocabulary = element('div', undefined, 'model-readout course-vocabulary');
+  const definitions = document.createElement('dl');
+  definitions.append(element('dt', lesson.term), element('dd', lesson.definition));
+  if (item > 0) {
+    const previous = course.lessons[item - 1];
+    definitions.append(element('dt', previous.term), element('dd', previous.definition));
+  }
+  vocabulary.append(element('h3', 'Key vocabulary'), definitions);
+  const worked = element('div', undefined, 'model-readout');
+  worked.append(element('h3', 'Worked example'), element('p', lesson.example));
+  const result = element('p');
+  result.append(element('strong', 'Result · '), document.createTextNode(lesson.result));
+  worked.append(result, element('p', lesson.reason));
+
+  if (depth === 0) {
+    steps.append(element('li', lesson.definition), element('li', studyLens[route][0]),
+      element('li', 'Start with the worked example. Say what happened, then compare your answer with the result.'));
+  } else {
+    steps.append(element('li', 'Identify the idea. ' + lesson.definition),
+      element('li', 'Find the clue in the case. ' + studyLens[route][depth]),
+      element('li', 'Check your conclusion. ' + lesson.reason));
+  }
+  const components = [element('h3', depth === 0 ? 'Learn it in three steps' : 'Core concept breakdown'), steps, worked, vocabulary];
+  if (course.examples) {
+    const code = course.examples[item];
+    const exercise = element('details', undefined, 'course-code');
+    exercise.open = depth > 0;
+    const pre = element('pre');
+    pre.append(element('code', code));
+    exercise.append(element('summary', 'Copyable Django example'), element('p', course.codeContext), pre,
+      action('Copy code', async event => {
+        const button = event.currentTarget;
+        try { await navigator.clipboard.writeText(code); button.textContent = 'Copied'; }
+        catch {
+          const range = document.createRange();
+          range.selectNodeContents(pre);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          button.textContent = 'Selected · copy with your keyboard';
+        }
       }));
-    }
-    if (buff === 'eliminate') {
-      const candidates = shuffled(incorrect);
-      const button = action('50/50 · Step 1 of 2', () => {
-        const key = quizRevision + ':' + index;
-        const step = usedElimination.has(key) ? 1 : 0;
-        const option = candidates[step];
-        option.checked = false;
-        option.disabled = true;
-        option.closest('label').classList.add('eliminated');
-        usedElimination.add(key);
-        button.textContent = step === 0 ? '50/50 · Step 2 of 2' : '50/50 used';
-        button.disabled = step === 1;
-        clue.textContent = step === 0 ? 'One wrong answer removed.' : 'Two options remain.';
-        clearQuizScore();
-      });
-      perk.append(button);
-    }
-    field.append(perk, clue, feedback);
+    components.push(exercise);
+  }
+
+  const takeaways = element('div', undefined, 'model-readout');
+  takeaways.append(element('h3', 'Key takeaways'), element('p', lesson.reason), element('p', yearlyPractice[year]));
+  if (depth === 2) {
+    const related = course.lessons[item > 0 ? item - 1 : item + 1];
+    takeaways.append(element('p', 'Transfer task · ' + lesson.challenge),
+      element('p', 'Compare with ' + related.term.toLowerCase() + '. ' + related.definition + ' Explain which idea is needed here and why.'));
+  }
+  components.push(takeaways);
+  copy.replaceChildren(...components);
+}
+function renderCourse() {
+  renderSyllabus();
+  renderCoursework();
+  renderQuiz();
+}
+
+function optionSet(answer, candidates) {
+  const normalized = new Set([normalizeRubricAnswer(answer)]);
+  const distractors = [];
+  for (const value of shuffled(candidates)) {
+    const key = normalizeRubricAnswer(value);
+    if (!key || normalized.has(key)) continue;
+    normalized.add(key);
+    distractors.push(value);
+    if (distractors.length === 3) break;
+  }
+  return { answer, wrong: distractors, choices: shuffled([answer, ...distractors]) };
+}
+function question(prompt, answer, others, hint) {
+  return { prompt, hint, ...optionSet(answer, others) };
+}
+function lessonQuestions(lesson, collection) {
+  const other = collection.filter(candidate => candidate !== lesson);
+  const field = name => other.map(candidate => candidate[name]);
+  const accepted = new Set([lesson.expected, ...lesson.aliases].map(normalizeRubricAnswer));
+  const transferOptions = field('expected').filter(candidate => !accepted.has(normalizeRubricAnswer(candidate)));
+  const younger = activeYear() <= 2;
+  const questions = [
+    question(younger ? 'Which word matches this idea? ' + lesson.definition : 'Which concept fits this description? ' + lesson.definition,
+      lesson.term, field('term'), 'Look for the bold vocabulary label in the current lesson.'),
+    question(lesson.example, lesson.result, field('result'), 'Start with the clues in the worked example.'),
+    question(younger ? 'Why does the worked example make sense?' : 'Which reasoning supports the worked result?', lesson.reason, field('reason'),
+      'Match the reasoning to the event or quantities in the worked example.'),
+    question(lesson.challenge, lesson.expected, transferOptions, 'Apply the same idea to the new case before choosing.'),
+    question(younger ? 'Which question is about ' + lesson.term.toLowerCase() + '?' : 'Which case would test your understanding of ' + lesson.term.toLowerCase() + '?',
+      lesson.challenge, field('challenge'), 'Look for the situation that uses the current lesson vocabulary or method.')
+  ];
+  return questions;
+}
+function examQuestions(collection) {
+  return collection.map((lesson, index) => {
+    const other = collection.filter(candidate => candidate !== lesson);
+    const number = 'Lesson ' + (index + 1) + ' · ';
+    return index % 2
+      ? question(number + lesson.example, lesson.result, other.map(candidate => candidate.result), 'Revisit the worked case on ' + lesson.term + '.')
+      : question(number + 'Which explanation applies to ' + lesson.term.toLowerCase() + '?', lesson.reason, other.map(candidate => candidate.reason),
+        'Remember how you justified the result in the ' + lesson.term + ' example.');
+  });
+}
+
+function renderAssessmentQuestion({ prompt, answer, choices, wrong, hint, optional }, index, buff) {
+  const field = document.createElement('fieldset');
+  field.append(element('legend', (optional ? 'Notes practice · ' : (index + 1) + '. ') + prompt));
+  const incorrect = [];
+  for (const choice of choices) {
+    const label = element('label', undefined, 'quiz-option');
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'radio', name: 'question-' + index, value: choice, required: !optional });
+    label.append(input, element('span', choice));
+    field.append(label);
+    if (choice !== answer) incorrect.push(input);
+  }
+  const feedback = element('p', '', 'quiz-feedback');
+  feedback.id = 'feedback-' + index;
+  field.setAttribute('aria-describedby', feedback.id);
+  const perk = element('div', undefined, 'actions');
+  const clue = element('p', '', 'perk-note');
+  clue.setAttribute('role', 'status');
+  if (buff === 'hint' && wrong.length) {
+    perk.append(action('Ask Nessie for a clue', () => {
+      clue.textContent = hint + ' You can rule out “' + wrong[0] + '”.';
+    }));
+  }
+  if (buff === 'eliminate' && incorrect.length >= 2) {
+    const candidates = shuffled(incorrect);
+    let step = 0;
+    const button = action('50/50 · Step 1 of 2', () => {
+      const option = candidates[step++];
+      option.checked = false;
+      option.disabled = true;
+      option.closest('label').classList.add('eliminated');
+      button.textContent = step === 1 ? '50/50 · Step 2 of 2' : '50/50 used';
+      button.disabled = step === 2;
+      clue.textContent = step === 1 ? 'One wrong answer removed.' : 'Two options remain.';
+      clearQuizScore();
+    });
+    perk.append(button);
+  }
+  if (perk.childElementCount) field.append(perk, clue);
+  field.append(feedback);
+  return field;
+}
+
+function applicationFields(course) {
+  $('capstone-project').textContent = course.project;
+  $('capstone-fields').replaceChildren(...course.lessons.map((lesson, index) => {
+    const field = document.createElement('fieldset');
+    field.append(element('legend', (index + 1) + '. ' + lesson.term), element('p', lesson.challenge));
+    const claim = element('label', 'Your answer');
+    const input = document.createElement('input');
+    Object.assign(input, { name: 'applied-' + index, required: true, maxLength: 160 });
+    claim.append(input);
+    const [label, select] = makeSelect('Reason', [
+      'Choose a supporting reason',
+      ...optionSet(lesson.definition, course.lessons.filter(candidate => candidate !== lesson).map(candidate => candidate.definition)).choices
+    ]);
+    select.name = 'reason-' + index;
+    select.required = true;
+    select.options[0].value = '';
+    field.append(claim, label);
     return field;
   }));
 }
+function renderQuiz() {
+  const item = courseItem();
+  const course = syllabuses[currentTopic];
+  const capstone = item === 'capstone';
+  const record = courseRecord();
+  const buff = pets[profile().equipped]?.buff;
+  quizQuestions = capstone ? examQuestions(course.lessons)
+    : lessonQuestions(course.lessons[item], course.lessons).concat(importQuestions(route, currentTopic, activeYear())
+      .map(([prompt, answer, ...wrong]) => ({
+        prompt, answer, wrong, choices: shuffled([answer, ...wrong]), optional: true, hint: 'Look back at your imported notes for the phrase that completes the idea.'
+      })));
+  $('assessment-title').textContent = capstone ? 'Part A · Comprehensive mastery exam' : 'Application challenge';
+  $('assessment-instructions').textContent = capstone
+    ? 'Answer one question from each lesson before completing the applied task.'
+    : 'Get at least 4 of the 5 lesson questions right to unlock the next lesson. Imported notes questions are optional practice.';
+  $('capstone-application').hidden = !capstone;
+  $('quiz-score').textContent = '';
+  $('capstone-rubric').replaceChildren();
+  $('quiz-questions').replaceChildren(...quizQuestions.map((entry, index) => renderAssessmentQuestion(entry, index, buff)));
+  if (capstone) {
+    applicationFields(course);
+    if (record.capstone?.last) showCapstoneResult(record.capstone.last, course);
+  } else {
+    $('capstone-fields').replaceChildren();
+    const attempt = record?.lessons[item];
+    if (attempt) $('quiz-score').textContent = 'Last score ' + attempt.last + '/5 · Best ' + attempt.best + '/5';
+  }
+}
 function clearQuizScore() {
   $('quiz-score').textContent = '';
+  $('capstone-rubric').replaceChildren();
   for (const node of $('quiz-questions').querySelectorAll('.quiz-feedback')) node.textContent = '';
 }
 $('quiz').addEventListener('change', clearQuizScore);
@@ -1149,18 +1367,118 @@ $('quiz').addEventListener('reset', event => {
   event.preventDefault();
   renderQuiz();
 });
-$('quiz').addEventListener('submit', event => {
-  event.preventDefault();
-  const data = new FormData(event.currentTarget);
-  let correct = 0;
-  quizQuestions.forEach(({ answer }, index) => {
-    const matches = data.get('question-' + index) === answer;
-    if (matches) correct++;
-    $('feedback-' + index).textContent = matches ? 'Correct.' : 'Review this answer · ' + answer;
+
+function normalizeRubricAnswer(text) {
+  // Exact comparison with explicit aliases keeps extra guesses and contradictions from earning credit.
+  return String(text ?? '').normalize('NFKC').toLowerCase().trim()
+    .replace(/[−–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+    .replace(/[.;]+$/, '').replace(/\s*([+*^/=])\s*/g, '$1').replace(/\s+/g, ' ').trim();
+}
+function letterGrade(percent) {
+  return [[95, 'A+'], [90, 'A'], [85, 'A−'], [80, 'B+'], [75, 'B'], [70, 'C+'],
+    [65, 'C'], [60, 'D'], [50, 'E'], [0, 'F']].find(([minimum]) => percent >= minimum)[1];
+}
+function gradeCapstone(data, examScore, course) {
+  const criteria = course.lessons.map((lesson, index) => {
+    const submitted = normalizeRubricAnswer(data.get('applied-' + index));
+    const concept = [lesson.expected, ...lesson.aliases].some(value => normalizeRubricAnswer(value) === submitted);
+    return { concept, reasoning: data.get('reason-' + index) === lesson.definition };
   });
-  const earned = award('quiz', route);
-  if (!earned && !profile().daily[todayKey()]?.quiz) track('quiz');
-  $('quiz-score').textContent = 'Score: ' + correct + ' of ' + quizQuestions.length + '.' + (earned ? ' +' + earned + ' XP.' : '');
+  const appliedScore = criteria.reduce((score, { concept, reasoning }) => score + Number(concept) + Number(reasoning), 0);
+  const percent = Math.round(50 * examScore / course.lessons.length + 50 * appliedScore / (course.lessons.length * 2));
+  return { examScore, appliedScore, criteria, percent, letter: letterGrade(percent) };
+}
+function showCapstoneResult(result, course, bonus = '') {
+  $('quiz-score').textContent = result.percent + '% · Grade ' + result.letter + ' · Exam ' + result.examScore +
+    '/10 · Applied synthesis ' + result.appliedScore + '/20' + bonus;
+  const rubric = document.createElement('ol');
+  result.criteria.forEach(({ concept, reasoning }, index) => {
+    const lesson = course.lessons[index];
+    const item = element('li', undefined, 'model-readout');
+    item.append(element('strong', lesson.term + ' · ' + (Number(concept) + Number(reasoning)) + '/2'));
+    item.append(element('p', concept ? 'Decision · correct' : 'Decision to review · ' + lesson.expected));
+    item.append(element('p', reasoning ? 'Reasoning · correct' : 'Reason to review · ' + lesson.definition));
+    rubric.append(item);
+  });
+  $('capstone-rubric').replaceChildren(element('h3', 'Applied rubric breakdown'), rubric);
+}
+
+function recordCapstone(data, score, record) {
+  const course = syllabuses[currentTopic];
+  const result = gradeCapstone(data, score, course);
+  const previous = record.capstone;
+  const best = !previous || result.percent > previous.best.percent ? result : previous.best;
+  const baseXp = best.percent >= 60 ? Math.floor(best.percent * 1.5) : 0;
+  const baseCoins = best.percent >= 60 ? Math.floor(best.percent / 2) : 0;
+  const xp = studyXp(Math.max(0, baseXp - (previous?.baseXp || 0)));
+  const coins = Math.max(0, baseCoins - (previous?.baseCoins || 0));
+  record.capstone = { last: result, best, baseXp, baseCoins, attempts: (previous?.attempts || 0) + 1 };
+  profile().xp += xp;
+  profile().coins += coins;
+  persist();
+  updateIdentity();
+  showCapstoneResult(result, course, xp || coins ? ' · Bonus +' + xp + ' XP, +' + coins + ' Coins' : '');
+}
+function recordChallenge(score, index, record) {
+  const before = record.lessons[index];
+  const passed = score >= passMark;
+  record.lessons[index] = { last: score, best: Math.max(score, before?.best || 0),
+    attempts: (before?.attempts || 0) + 1, passed: passed || Boolean(before?.passed) };
+  const xp = passed && !before?.passed ? studyXp(80) : 0;
+  profile().xp += xp;
+  if (xp) {
+    noteActivity(profile(), 'lesson');
+    if (route === 'django') noteActivity(profile(), 'django');
+  }
+  persist();
+  updateIdentity();
+  const outcome = passed ? 'Passed.' : before?.passed ? 'Earlier pass retained.' : 'Review the feedback and try again.';
+  $('quiz-score').textContent = 'Score ' + score + '/5. ' + outcome + (xp ? ' +' + xp + ' XP.' : '');
+}
+$('quiz').addEventListener('submit', async event => {
+  event.preventDefault();
+  const account = signedIn;
+  const key = courseKey();
+  const item = courseItem();
+  const questionSet = quizQuestions;
+  const data = new FormData(event.currentTarget);
+  const submit = event.currentTarget.querySelector('[type="submit"]');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  const save = () => {
+    if (signedIn !== account || courseKey() !== key || quizQuestions !== questionSet) return;
+    const saved = read(accountKey, {})[account];
+    if (saved) accounts[account] = saved;
+    const record = courseRecord();
+    if (item === 'capstone' ? unlockedLesson(record) !== lessonsPerCourse : item > unlockedLesson(record)) return;
+    let correct = 0;
+    questionSet.forEach(({ answer, optional }, index) => {
+      const value = data.get('question-' + index);
+      const matches = value === answer;
+      if (matches && !optional) correct++;
+      $('feedback-' + index).textContent = !value && optional ? ''
+        : matches ? 'Correct.' : 'Review this answer · ' + answer;
+    });
+    const firstAttempt = item === 'capstone' ? !record?.capstone : !record?.lessons[item];
+    if (firstAttempt || !profile().daily[todayKey()]?.quiz) noteActivity(profile(), 'quiz');
+    const writable = courseRecord(route, currentTopic, true);
+    if (item === 'capstone') recordCapstone(data, correct, writable);
+    else {
+      // Pin this lesson while unlocking the next so feedback stays with its questions.
+      selectedCourseItems.set(account + ':' + key, item);
+      recordChallenge(correct, item, writable);
+    }
+    renderSyllabus();
+    updateFolderLinks(route);
+  };
+  try {
+    if (navigator.locks) await navigator.locks.request('nexora-arena-' + account, save);
+    else save();
+  } catch {
+    $('quiz-score').textContent = 'Nexora couldn’t record this submission. Please try again.';
+  } finally {
+    submit.disabled = false;
+  }
 });
 
 for (const subject of subjects) {

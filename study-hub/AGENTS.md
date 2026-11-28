@@ -9,3 +9,10 @@
 - Soft Daylight uses a warm paper background, forest-green navigation, restrained accents, and a spacious editorial layout. Use a dark illustrated hero and clear simulator entry on Science. Keep the cosmic treatments for the other selectable themes.
 
 - Serve login and sign-up as same-origin pages at `/login` and `/signup`. Share the existing demo account schema and verifier, keep the one-time code in memory, and accept only known dashboard hash routes as return destinations.
+
+## Coursework and grading
+
+- Every folder in the six subject tracks has ten ordered lessons in `syllabus.js`. Each provides an explanation, worked case, reasoning, transfer case, and vocabulary. Django lessons also include copyable examples and setup context. Keep the existing topic models and the live astronomy embed.
+- Build each application check from five targeted questions. A 4/5 pass unlocks the next lesson. Imported questions are optional practice outside the pass score. Existing mission events and pet perks apply to the new coursework.
+- The final capstone unlocks after ten passes. Its ten-question exam counts for 50%. The applied task counts for 50%, split evenly between accepted short answers and supporting reasons. Match normalized complete answers or explicit aliases. Return an A+–F grade and per-criterion feedback.
+- Store progress under the existing account's `courses` property using year, subject and folder keys. Record latest and best scores, attempts, and awarded bonuses. Keep older scores and balances. Lesson XP is paid once per first pass. Capstone bonuses start at 60% and only pay the difference when the best score improves, with the equipped pet's XP multiplier. Where available, use the arena’s per-account Web Lock when settling coursework to coordinate Coin and XP awards across tabs.

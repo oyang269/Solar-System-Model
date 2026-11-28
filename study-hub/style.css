@@ -512,3 +512,26 @@ main.auth-layout { display: grid; order: 0; grid-template-columns: .85fr 1fr; al
   .auth-art svg { width: min(72%, 13rem); }
 }
 @media (max-width:440px) { .top-link, #logout { font-size: .75rem; padding-inline: .48rem; } }
+
+.folder-details { display: block; min-width: 4.7rem; }
+.folder-progress-label, .lesson-marker { color: var(--muted); font-size: .76rem; }
+.folder-details .progress-track { margin-top: .18rem; }
+.folder-nav .folder { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: start; }
+.folder-nav .folder-details { grid-column: 2; }
+.lesson-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; list-style: none; padding: 0; }
+.lesson-list li { display: grid; align-content: start; gap: .22rem; }
+.lesson-list button { text-align: start; width: 100%; }
+.lesson-list button[aria-current="step"] { border-color: var(--focus); background: var(--surface-soft); }
+.lesson-marker { padding-inline: .35rem; }
+#capstone-summary, #lesson-copy > :not(:first-child), #capstone-application, #capstone-rubric { margin-top: .75rem; }
+#lesson-copy ol { padding-inline-start: 1.5rem; }
+#lesson-copy li + li { margin-top: .4rem; }
+.course-vocabulary dl { display: grid; grid-template-columns: minmax(0,1fr) 3fr; gap: .35rem .8rem; margin-block: .4rem; }
+.course-vocabulary dt { font-weight: 700; }
+.course-vocabulary dd { margin: 0; }
+.course-code { padding: .7rem; border: 1px solid var(--line); border-radius: .65rem; }
+.course-code summary { cursor: pointer; font-weight: 700; }
+#capstone-fields label { display: grid; gap: .3rem; margin-top: .55rem; }
+#capstone-fields :is(input,select) { width: 100%; min-width: 0; }
+#capstone-rubric > ol { padding-inline-start: 1.7rem; }
+@media (max-width: 560px) { .lesson-list, .course-vocabulary dl { grid-template-columns: minmax(0,1fr); } }

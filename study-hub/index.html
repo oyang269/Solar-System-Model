@@ -13,6 +13,7 @@
   <script src="./curriculum.js" defer></script>
   <script src="./topics.js" defer></script>
   <script src="./accounts.js" defer></script>
+  <script src="./syllabus.js" defer></script>
   <script src="./script.js" defer></script>
 </head>
 <body>
@@ -155,10 +156,32 @@
           <p id="frame-status" role="status"></p>
         </div>
         <section class="card lesson" id="visual-card"><h2 id="visual-title"></h2><div id="visual"></div></section>
-        <section class="card lesson"><h2>Guided lesson</h2><div id="lesson-copy"></div><button class="primary" id="complete-lesson" type="button">Complete lesson</button></section>
-        <section class="card lesson">
-          <h2>Knowledge check</h2>
-          <form id="quiz"><div id="quiz-questions"></div><div class="actions"><button class="primary" type="submit">Check answers</button><button type="reset">Reset quiz</button></div><p id="quiz-score" class="status" role="status"></p></form>
+        <section class="card lesson" aria-labelledby="syllabus-title">
+          <h2 id="syllabus-title">Course syllabus</h2>
+          <p id="course-progress"></p>
+          <ol id="lesson-list" class="lesson-list"></ol>
+          <button id="capstone-open" type="button" disabled>Final capstone</button>
+          <p id="capstone-summary"></p>
+        </section>
+        <section class="card lesson" aria-labelledby="coursework-title">
+          <h2 id="coursework-title" tabindex="-1"></h2>
+          <div id="lesson-copy"></div>
+        </section>
+        <section class="card lesson" aria-labelledby="assessment-title">
+          <h2 id="assessment-title"></h2>
+          <p id="assessment-instructions"></p>
+          <form id="quiz">
+            <div id="quiz-questions"></div>
+            <section id="capstone-application" hidden aria-labelledby="capstone-application-title">
+              <h3 id="capstone-application-title">Part B · Applied synthesis</h3>
+              <p id="capstone-project"></p>
+              <p>Answer each decision in a short phrase and select the reason that supports it. The rubric gives equal credit for each part. It checks the expected answers and accepted alternatives.</p>
+              <div id="capstone-fields"></div>
+            </section>
+            <div class="actions"><button class="primary" type="submit">Check answers</button><button type="reset">Reset quiz</button><button id="next-lesson" type="button" hidden>Next lesson</button></div>
+            <p id="quiz-score" class="status" role="status"></p>
+            <div id="capstone-rubric"></div>
+          </form>
         </section>
         <section class="card lesson" id="material-library" hidden><h2 id="material-heading" tabindex="-1">Study materials</h2><div id="material-list"></div></section>
       </section>
