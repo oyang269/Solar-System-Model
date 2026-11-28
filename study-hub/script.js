@@ -71,6 +71,218 @@ function action(text, callback, className) {
   button.addEventListener('click', callback);
   return button;
 }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const iconPaths = {
+  home: '<path d="m3 11 9-7 9 7v9H3z M9 20v-6h6v6"/>',
+  nessie: '<path d="M3 5h18v11H9l-5 4v-4H3z M8 10h.01m4 0h.01m4 0h.01"/>',
+  missions: '<path d="m12 2 9 4v6c0 4-5 7-9 10-4-3-9-6-9-10V6z M12 7l1.4 2.8 3.1.5-2.2 2.2.5 3.1-2.8-1.5-2.8 1.5.5-3.1-2.2-2.2 3.1-.5z"/>',
+  leaderboard: '<path d="M3 20v-7h5v7m1 0V8h6v12m1 0V4h5v16M2 20h20"/>',
+  science: '<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-32 12 12)"/><path d="m20 4 .6 1.4L22 6l-1.4.6L20 8l-.6-1.4L18 6l1.4-.6z"/>',
+  math: '<path d="M4 4v16h17M7 16c5-11 6 5 13-10 M4 9h2m3 11v-2m5 2v-2m5 2v-2"/>',
+  english: '<path d="M3 6c4-1 6-1 9 1 3-2 5-2 9-1v13c-4-1-7 0-9 1-2-1-5-2-9-1z M12 7v13 M6 10h3m6 0h3M6 14h3m6 0h3"/>',
+  history: '<path d="M3 9h18L12 4zM5 10v7m5-7v7m4-7v7m5-7v7M3 18h18v2H3z"/>',
+  geography: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.5" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/>',
+  django: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-13-4 16"/>',
+  folders: '<path d="M3 6h7l3 3h8v10H3z M3 10h18"/>',
+  year: '<path d="m3 9 9-5 9 5-9 5z M6 11v6c4 3 8 3 12 0v-6"/>',
+  coins: '<ellipse cx="12" cy="8" rx="7" ry="4"/><path d="M5 8v4c0 2 3 4 7 4s7-2 7-4V8m-14 4v4c0 2 3 4 7 4s7-2 7-4v-4"/>',
+  xp: '<path d="m13 3-7 11h5l-1 7 8-11h-5z"/>',
+  streak: '<path d="M12 3c2 5-2 5 3 8 2-1 2-3 2-3 5 6 1 13-5 13S3 14 7 9c0 3 2 3 3 4 3-4 3-6 2-10z"/>'
+};
+const illustrations = {
+  science: '<circle cx="145" cy="86" r="40" fill="currentColor" opacity=".16"/><circle cx="145" cy="86" r="36"/><ellipse cx="145" cy="86" rx="68" ry="24" transform="rotate(-23 145 86)"/><ellipse cx="145" cy="86" rx="96" ry="47" transform="rotate(-23 145 86)" opacity=".35"/><circle cx="205" cy="55" r="7" fill="currentColor"/>',
+  math: '<path d="M65 127V29m0 98h146 M75 114c16-5 25-62 51-53s27 59 51 29l27-51" /><path opacity=".5" d="M83 115l35-77 46 77z M88 104h104M88 80h104M88 56h104 M101 38v83m31-83v83m31-83v83m31-83v83"/><circle cx="126" cy="61" r="5" fill="currentColor"/>',
+  english: '<path d="M66 42c35-12 53-3 76 10 26-14 46-19 74-10v77c-30-12-53-1-74 8-22-11-50-18-76-7z M142 52v75"/><path opacity=".6" d="M81 62c19-3 32 1 47 8m-48 7c19-2 35 2 48 8m-48 6c16-1 31 3 48 9m27-31c15-7 29-9 45-8m-44 23c14-6 26-7 44-7m-44 23c16-6 31-7 46-7"/>',
+  history: '<path d="m71 58 73-32 71 32z M76 122h135v10H76z M92 63v55m22-55v55m29-55v55m29-55v55m22-55v55"/><path opacity=".5" d="M88 111h112M105 54h78 M55 132h176 M82 68h120"/>',
+  geography: '<circle cx="143" cy="79" r="53"/><ellipse cx="143" cy="79" rx="26" ry="53"/><path opacity=".52" d="M91 79h104m-95-27h86m-86 54h86m-43-80v106 M94 63l21 10 12-14 17 26 15-8 6 16 29-8"/><path d="m134 58 11 7 8-5 6 12-8 14-3 16-11 9-7-18 4-11-10-11z" fill="currentColor" opacity=".27"/>',
+  django: '<rect x="64" y="39" width="150" height="82" rx="8"/><path d="M64 55h150m-95 18-19 13 19 13m38-26 19 13-19 13m-13-30-9 35"/><circle cx="76" cy="47" r="2" fill="currentColor"/><circle cx="84" cy="47" r="2" fill="currentColor"/>',
+  missions: '<path d="m141 24 43 15v34c0 29-27 48-43 58-17-10-44-29-44-58V39z M141 43l8 18 20 3-14 14 3 20-17-9-18 9 4-20-15-14 20-3z"/><path opacity=".45" d="M52 58h26m-36 14h30m-16 14h21m124-28h27m-21 14h31m-41 14h22"/>',
+  leaderboard: '<path d="M72 129V90h42v39m7 0V62h42v67m7 0V43h42v86 M61 129h162"/><path d="m183 19 4 8 9 1-7 6 2 8-8-4-8 4 2-8-7-6 9-1z" fill="currentColor" opacity=".65"/>'
+};
+function svgGraphic(contents, viewBox, attributes = '') {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', viewBox);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.innerHTML = contents;
+  if (attributes) svg.setAttribute('class', attributes);
+  return svg;
+}
+function iconFor(key, className = 'nav-icon') {
+  return svgGraphic('<g fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round">' + (iconPaths[key] || iconPaths.science) + '</g>', '0 0 24 24', className);
+}
+function illustrationFor(key) {
+  return svgGraphic('<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path opacity=".25" d="M43 79h191M143 15v132 M48 33h18m151 99h19M37 117h18m171-82h18"/>' +
+    '<circle cx="143" cy="79" r="65" opacity=".27" stroke-dasharray="2 7"/>' + (illustrations[key] || illustrations.science) +
+    '<path d="m227 47 0 10m-5-5h10M56 91v8m-4-4h8" opacity=".7"/></g>', '28 12 226 136');
+}
+function nessieGraphic() {
+  return svgGraphic('<g fill="none" stroke="currentColor" opacity=".36"><circle cx="96" cy="85" r="69" stroke-dasharray="2 6"/><ellipse cx="96" cy="117" rx="75" ry="19" transform="rotate(-8 96 117)"/></g>' +
+    '<g class="nessie-float"><path d="M31 112c14 3 20-14 38-13 11 0 20 2 26-5 9-10 1-24 5-40 4-15 13-26 30-26 18 0 29 14 29 26 0 14-11 19-26 20l-2 32c-2 27-34 41-63 32-16-5-30-15-37-26z" fill="#235a72" stroke="#9fffee" stroke-width="3"/><path d="M81 130c30-4 29-20 32-51 1-8 8-10 17-9l-2 39c-4 23-23 29-47 21z" fill="#66d5cb" opacity=".65"/><path d="M107 39l-5-13 14 5 8-12 9 10" fill="#8274ef" stroke="#b5a8ff" stroke-width="2"/><circle cx="137" cy="48" r="5" fill="#10162c"/><circle cx="139" cy="46" r="1.6" fill="white"/><path d="M143 61c4 1 8 0 12-3" fill="none" stroke="#13263d" stroke-width="2.3" stroke-linecap="round"/><circle cx="147" cy="55" r="3.1" fill="#ff8abd" opacity=".8"/><path d="M82 127q-6 13-16 20m38-16q-2 11-11 17" fill="none" stroke="#9fffee" stroke-width="3" stroke-linecap="round"/></g>' +
+    '<g stroke="#f4c5ff" stroke-width="1.7"><path d="M39 46v13m-6-6h12M159 100v11m-5-5h10"/></g>', '0 0 190 160');
+}
+function orbitGraphic(index) {
+  const sphere = 'orbit-sphere-' + index;
+  const mist = 'orbit-mist-' + index;
+  return svgGraphic('<defs><radialGradient id="' + sphere + '" cx="32%" cy="26%" r="80%"><stop stop-color="#e4fff9"/><stop offset=".21" stop-color="#8ffcdb"/><stop offset=".51" stop-color="#587df1"/><stop offset=".78" stop-color="#7540c8"/><stop offset="1" stop-color="#241547"/></radialGradient><radialGradient id="' + mist + '"><stop stop-color="#4e68e1" stop-opacity=".7"/><stop offset="1" stop-color="#4e68e1" stop-opacity="0"/></radialGradient></defs>' +
+    '<circle cx="286" cy="173" r="176" fill="url(#' + mist + ')"/><g fill="none" stroke="currentColor">' +
+    '<circle cx="285" cy="173" r="145" opacity=".35" stroke-dasharray="1 6"/><circle cx="285" cy="173" r="158" opacity=".2"/><circle cx="285" cy="173" r="119" opacity=".27"/><path d="M111 173h355m-180-171v335" opacity=".15"/>' +
+    '<g class="orbit-tilt"><ellipse cx="285" cy="173" rx="165" ry="52" transform="rotate(-23 285 173)" opacity=".62"/><ellipse cx="285" cy="173" rx="185" ry="63" transform="rotate(-23 285 173)" opacity=".36"/><ellipse cx="285" cy="173" rx="133" ry="81" transform="rotate(38 285 173)" opacity=".44"/>' +
+    '<circle cx="285" cy="173" r="82" fill="url(#' + sphere + ')" stroke="#b3dfff" stroke-opacity=".72"/><ellipse cx="285" cy="173" rx="82" ry="35" transform="rotate(-27 285 173)" opacity=".45"/><path d="M210 195c44 2 100-18 149-48m-132 80c50-5 92-22 123-44" stroke="#c7dfff" opacity=".46"/>' +
+    '<path d="M123 214c82 16 211-19 325-116" stroke="#a9fbe6" opacity=".66"/><circle cx="434" cy="107" r="9" fill="#ffc676" stroke="#fff3c8"/><circle cx="146" cy="108" r="7" fill="#ffa9d8" stroke="#fff0fb"/><circle cx="417" cy="245" r="5" fill="#c6b0ff"/></g>' +
+    '<path d="M102 68h17m-8-8v17M361 28h13m-7-6v13M448 237h16m-8-8v16M211 306h11m-5-6v11" opacity=".8"/></g>' +
+    '<g fill="#e5f3ff"><circle cx="183" cy="28" r="2"/><circle cx="97" cy="161" r="2"/><circle cx="391" cy="61" r="2.2"/><circle cx="466" cy="167" r="1.7"/><circle cx="116" cy="264" r="1.6"/><circle cx="358" cy="303" r="2"/></g>',
+    '65 0 420 340');
+}
+function initializeGraphics() {
+  document.querySelectorAll('.hero-graphic').forEach((node, index) => node.append(orbitGraphic(index)));
+  document.querySelectorAll('[data-art]').forEach(node => node.append(illustrationFor(node.dataset.art)));
+  document.querySelectorAll('[data-preview]').forEach(node => {
+    node.querySelector('.preview-art').append(node.dataset.preview === 'nessie' ? nessieGraphic() : illustrationFor(node.dataset.preview));
+  });
+  $('nessie-art').append(nessieGraphic());
+  for (const link of document.querySelectorAll('.sidebar nav a')) link.prepend(iconFor(link.dataset.route));
+  for (const nav of document.querySelectorAll('.sidebar nav')) {
+    const indicator = element('div', undefined, 'dock-marker');
+    indicator.setAttribute('aria-hidden', 'true');
+    nav.prepend(indicator);
+  }
+}
+function updateDock() {
+  for (const nav of document.querySelectorAll('.sidebar nav')) {
+    const indicator = nav.querySelector('.dock-marker');
+    const link = nav.querySelector('[aria-current="page"]');
+    indicator.classList.toggle('active', Boolean(link));
+    if (!link) continue;
+    const bounds = link.getBoundingClientRect();
+    const area = nav.getBoundingClientRect();
+    indicator.style.setProperty('--mark-x', bounds.left - area.left + 'px');
+    indicator.style.setProperty('--mark-y', bounds.top - area.top + 'px');
+    indicator.style.setProperty('--mark-w', bounds.width + 'px');
+    indicator.style.setProperty('--mark-h', bounds.height + 'px');
+  }
+}
+const statDefinitions = [
+  ['Year', 'year'], ['Coins', 'coins'], ['XP', 'xp'], ['Level', 'leaderboard'], ['Streak', 'streak']
+];
+function setupBadges() {
+  for (const [title, icon] of statDefinitions) {
+    const badge = element('div', undefined, 'stat-badge');
+    const ring = svgGraphic('<circle class="ring-track" cx="17" cy="17" r="14"/><circle class="ring-fill" cx="17" cy="17" r="14" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 17 17)"/>', '0 0 34 34', 'stat-ring');
+    const nested = iconFor(icon);
+    nested.setAttribute('x', '8'); nested.setAttribute('y', '8');
+    nested.setAttribute('width', '18'); nested.setAttribute('height', '18');
+    ring.append(nested);
+    const label = element('div');
+    label.append(element('span', title, 'stat-label'), element('strong', '', 'stat-value'));
+    badge.append(ring, label);
+    $('stat-badges').append(badge);
+  }
+}
+function studyStreak(days) {
+  const date = new Date();
+  date.setHours(12, 0, 0, 0);
+  if (!days?.[todayKey(date)]) date.setDate(date.getDate() - 1);
+  let count = 0;
+  while (days?.[todayKey(date)]) {
+    count++;
+    date.setDate(date.getDate() - 1);
+  }
+  return count;
+}
+function renderStatBadges(user) {
+  const streak = studyStreak(user.daily);
+  const metrics = [
+    [yearName(user.year), (user.year + 1) / 13],
+    [user.coins, Math.min(user.coins / 100, 1)],
+    [user.xp, (user.xp % 100) / 100],
+    [level(user.xp), (user.xp % 100) / 100],
+    [streak + (streak === 1 ? ' day' : ' days'), Math.min(streak / 7, 1)]
+  ];
+  [...$('stat-badges').children].forEach((node, index) => {
+    const [value, progress] = metrics[index];
+    node.querySelector('.stat-value').textContent = value;
+    node.querySelector('.ring-fill').style.strokeDashoffset = String(100 * (1 - progress));
+  });
+}
+function progressStrip(value) {
+  const track = element('span', undefined, 'progress-track');
+  track.setAttribute('aria-hidden', 'true');
+  const fill = element('span');
+  fill.style.setProperty('--fraction', Math.max(0, Math.min(value, 1)));
+  track.append(fill);
+  return track;
+}
+function refreshVisuals(view) {
+  view.classList.remove('arriving');
+  void view.offsetWidth;
+  if (!reducedMotion.matches) view.classList.add('arriving');
+  updateDock();
+  updateSpectrum();
+}
+let visualTransition;
+function switchView(update) {
+  if (!document.startViewTransition || reducedMotion.matches || document.visibilityState !== 'visible') {
+    update();
+    return;
+  }
+  visualTransition?.skipTransition();
+  const transition = document.startViewTransition(update);
+  visualTransition = transition;
+  transition.finished.catch(() => {}).finally(() => {
+    if (visualTransition === transition) visualTransition = null;
+  });
+}
+function startStarlight() {
+  const canvas = $('starlight'), ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  let width, height, last = -Infinity, frame = 0;
+  const particles = Array.from({ length: 115 }, (_, index) => ({
+    x: ((index * 53.71) % 113) / 113, y: ((index * 83.13) % 101) / 101,
+    size: index % 19 === 0 ? 1.65 : .55 + index % 3 * .2,
+    phase: index * 2.28, pace: 1 + index % 6
+  }));
+  const paint = (time = 0) => {
+    ctx.clearRect(0, 0, width, height);
+    particles.forEach(({ x, y, size, phase, pace }, index) => {
+      const px = (x * width + time * pace / 1200) % width;
+      const py = y * height + Math.sin(time / 6000 + phase) * 4;
+      ctx.globalAlpha = .22 + (Math.sin(time / 1250 + phase) + 1) * .22;
+      ctx.fillStyle = ['#fff5df', '#a8ddff', '#ffc1e9'][index % 3];
+      ctx.beginPath();
+      ctx.arc(px, py, size, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  };
+  function step(time) {
+    if (reducedMotion.matches || document.hidden) { frame = 0; return; }
+    if (time - last > 33) { paint(time); last = time; }
+    frame = requestAnimationFrame(step);
+  }
+  const sync = () => {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    if (!document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(step);
+    else paint();
+  };
+  const resize = () => {
+    width = Math.max(1, innerWidth);
+    height = Math.max(1, innerHeight);
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    paint();
+  };
+  resize();
+  sync();
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', sync);
+  reducedMotion.addEventListener('change', sync);
+}
+
 function persist(key = signedIn) {
   if (!key || !accounts[key]) return;
   const stored = Object.assign(Object.create(null), read(accountKey, {}));
@@ -83,6 +295,7 @@ function updateIdentity() {
   if (!user) return;
   $('year').value = user.year;
   $('home-title').textContent = 'Welcome, ' + accounts[signedIn].name;
+  renderStatBadges(user);
   $('student-stats').textContent = yearName(user.year) + ' · ' + user.coins + ' Coins · ' + user.xp + ' XP · Level ' + level(user.xp);
 }
 function todayKey(now = new Date()) {
@@ -94,6 +307,7 @@ function track(event, day = todayKey()) {
   const daily = user.daily[day] ||= {};
   daily[event] = (daily[event] || 0) + 1;
   persist();
+  renderStatBadges(user);
 }
 function award(kind, subject) {
   const user = profile();
@@ -128,7 +342,7 @@ function navigate(focus = false, force = false) {
   }
   if (viewId !== 'subject' || target !== 'science' || topic !== 'astronomy') $('science-lab').hidden = true;
   if (viewId === 'subject') renderSubject(target);
-  if (target === 'home') { renderTasks(); updateTimerMode(); renderTimer(); }
+  if (target === 'home') { updateIdentity(); renderTasks(); updateTimerMode(); renderTimer(); }
   if (target === 'nessie') renderChat();
   if (target === 'missions') renderRewards();
   if (target === 'leaderboard') renderRanking();
@@ -136,6 +350,7 @@ function navigate(focus = false, force = false) {
     $(viewId).querySelector('h1').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
+  refreshVisuals($(viewId));
 }
 
 for (let year = 0; year <= 12; year++) $('year').add(new Option(yearName(year), year));
@@ -146,24 +361,31 @@ $('year').addEventListener('change', () => {
     persist();
     updateIdentity();
   } else write('nexora.preview-year', activeYear());
-  if (subjects.includes(route) || route === 'nessie') navigate(false, true);
+  if (subjects.includes(route) || route === 'nessie') switchView(() => navigate(false, true));
 });
 for (const id of subjects) {
   const subject = curriculum[id];
   const nav = element('a');
   nav.href = '#' + id;
   nav.dataset.route = id;
-  const icon = element('span', subject.icon);
-  icon.setAttribute('aria-hidden', 'true');
-  nav.append(icon, element('span', subject.name));
+  nav.append(element('span', subject.name));
   $('subjects-nav').append(nav);
   const card = element('a', undefined, 'card subject-tile');
   card.href = '#' + id;
   card.style.setProperty('--subject-color', subject.color);
-  card.append(element('span', subject.icon, 'subject-icon'), element('strong', subject.name), element('p', subject.short));
+  const art = element('span', undefined, 'tile-art');
+  art.append(illustrationFor(id));
+  const icon = element('span', undefined, 'subject-icon');
+  icon.append(iconFor(id));
+  card.append(art, icon, element('strong', subject.name), element('p', subject.short));
   $('subject-cards').append(card);
 }
-window.addEventListener('hashchange', () => navigate(true));
+initializeGraphics();
+setupBadges();
+window.addEventListener('hashchange', () => switchView(() => navigate(true)));
+window.addEventListener('resize', updateDock);
+document.fonts?.ready.then(updateDock);
+startStarlight();
 for (const [key, name] of themes) {
   const button = action(name, () => selectTheme(key), 'theme-swatch');
   button.dataset.themeOption = key;
@@ -172,8 +394,16 @@ for (const [key, name] of themes) {
 function selectTheme(key) {
   if (!themes.some(([id]) => id === key)) key = 'daylight';
   document.documentElement.dataset.theme = key;
+  const current = document.querySelector('.sky.active');
+  if (current?.dataset.sky !== key) {
+    const next = document.querySelector('.sky:not(.active)');
+    next.dataset.sky = key;
+    current?.classList.remove('active');
+    next.classList.add('active');
+  }
   for (const button of $('themes').children) button.setAttribute('aria-pressed', button.dataset.themeOption === key);
   write('nexora.theme', key);
+  updateDock();
 }
 selectTheme(read('nexora.theme', 'daylight'));
 $('settings-open').addEventListener('click', () => $('settings').showModal());
@@ -368,16 +598,43 @@ function formatLesson(subject) {
   const [topic, explanation, modelTask] = activeLesson(subject);
   $('lesson-copy').replaceChildren(element('h3', topic), element('p', explanation), element('p', modelTask), element('p', yearlyPractice[activeYear()]));
 }
+let jumpToSimulator = false;
+
+function focusSimulator() {
+  const lab = $('science-lab');
+  lab.focus({ preventScroll: true });
+  lab.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
+}
+
+$('simulator-jump').addEventListener('click', () => {
+  if (route === 'science' && currentTopic === 'astronomy') focusSimulator();
+  else {
+    jumpToSimulator = true;
+    location.hash = 'science/astronomy';
+  }
+});
+$('science-tutor').addEventListener('click', () => {
+  tutorSubject = 'science';
+  location.hash = 'nessie';
+});
+
 function renderSubject(subject) {
   const band = bandFor(activeYear());
   const info = curriculum[subject];
-  const astronomy = subject === 'science' && currentTopic === 'astronomy';
+  const science = subject === 'science';
+  const astronomy = science && currentTopic === 'astronomy';
+  $('subject').classList.toggle('science-page', science);
+  for (const id of ['science-headline', 'science-description', 'science-tutor', 'science-overview']) $(id).hidden = !science;
   $('subject-year').textContent = yearName(activeYear());
   $('subject-title').textContent = info.name;
+  $('subject-art').replaceChildren(illustrationFor(subject));
+  $('subject-art').parentElement.style.setProperty('--subject-ink', 'color-mix(in srgb,' + info.color + ' 62%, #fff)');
+  $('topic-folders').style.setProperty('--folder-color', info.color);
   $('subject-intro').textContent = topicCatalog[subject][currentTopic][0];
   $('topic-folders').replaceChildren(...Object.entries(topicCatalog[subject]).map(([id, [name]]) => {
     const link = element('a', name, 'folder');
     link.href = '#' + subject + '/' + id;
+    link.prepend(iconFor('folders'));
     if (id === currentTopic) link.setAttribute('aria-current', 'location');
     return link;
   }));
@@ -385,7 +642,15 @@ function renderSubject(subject) {
   $('science-lab').hidden = !astronomy;
   $('visual-card').hidden = astronomy;
   $('visual').replaceChildren();
-  if (astronomy) loadSolarLab();
+  if (astronomy) {
+    loadSolarLab();
+    if (jumpToSimulator) {
+      jumpToSimulator = false;
+      requestAnimationFrame(() => {
+        if (route === 'science' && currentTopic === 'astronomy') focusSimulator();
+      });
+    }
+  }
   else renderTopicModel(subject, currentTopic, band);
   formatLesson(subject);
   updateLessonButton();
@@ -1135,14 +1400,21 @@ function structuredReply(context, prompt, year, turn) {
 }
 let thinking = false;
 let researchController = null;
+let renderedChatCount = 0;
+let renderedChatKey = '';
 function renderChat() {
   if (!profile()) return;
   for (const button of $('tutor-subjects').children) button.setAttribute('aria-pressed', button.dataset.subject === tutorSubject);
   const messages = profile().messages.filter(message => message.subject === tutorSubject);
+  const chatKey = signedIn + ':' + tutorSubject;
+  const grew = renderedChatKey === chatKey && messages.length > renderedChatCount;
+  renderedChatKey = chatKey;
+  renderedChatCount = messages.length;
   const log = $('chat-log');
   const nodes = messages.length
-    ? messages.map(message => {
+    ? messages.map((message, index) => {
       const bubble = element('div', undefined, 'message ' + (message.student ? 'student' : 'nessie'));
+      if (grew && index === messages.length - 1) bubble.classList.add('new-message');
       bubble.append(element('strong', message.student ? 'You' : 'Nessie'), element('p', message.text));
       if (message.source) {
         if (/^https:\/\/en\.wikipedia\.org\/\?curid=\d+$/.test(message.url || '')) {
@@ -1157,6 +1429,8 @@ function renderChat() {
   log.replaceChildren(...nodes);
   log.scrollTop = log.scrollHeight;
   $('thinking').hidden = !thinking;
+  const mascot = $('nessie-art');
+  mascot.dataset.state = thinking ? 'thinking' : grew ? 'answering' : 'idle';
   $('chat-form').querySelector('button').disabled = thinking;
   for (const button of $('quick-prompts').children) button.disabled = thinking;
 }
@@ -1222,6 +1496,61 @@ $('chat-form').addEventListener('submit', event => {
 });
 for (const button of $('quick-prompts').children) button.addEventListener('click', () => askNessie(button.textContent));
 
+const arenaGlyphs = [
+  '<path d="m16 48 6-21 16-11 18 4 15 25-8 15H27z M22 27l16 8 18-15m-18 15-3 14 28 11"/>',
+  '<path d="M26 15h25l14 15v34H26z M51 15v15h14M33 39h24m-24 9h24m-24 9h16"/>',
+  '<circle cx="27" cy="54" r="8"/><circle cx="52" cy="54" r="8"/><path d="m32 48 28-33-5 17-16 13-4 5m4-5L19 15l4 17 23 18"/>'
+];
+const petArtwork = [
+  '<path d="M18 20l11 6a28 28 0 0 1 22 0l11-6v25a22 22 0 0 1-44 0z"/><circle cx="31" cy="41" r="6"/><circle cx="49" cy="41" r="6"/><path d="m36 49 4 5 4-5"/>',
+  '<path d="M17 47 9 19l23 13 8-9 8 9 23-13-8 28-12 2-3 13H32l-3-13z M35 42h.01m10 0h.01M36 54q4 4 8 0"/>',
+  '<path d="m17 17 19 10h8l19-10-1 28-22 18-22-18z M29 42h6m10 0h6m-15 9 4 4 4-4"/>',
+  '<path d="m21 26 13-9h13l12 9 6 16-6 16-19 9-19-9-6-16z M26 41h11m6 0h11M35 53h10m-5-36-4 15 10 1"/>',
+  '<path d="M13 55c-1-12 9-16 13-25 5-12 20-13 28-4 4 6 3 11 11 19 8 9 3 19-7 19H24c-8 0-12-3-11-9z M32 46h.01m16 0h.01m-12 7q4 4 8 0"/>'
+];
+const rarities = ['Rare', 'Legendary', 'Epic', 'Rare', 'Common'];
+function arenaEmblem(move) {
+  const shape = arenaGlyphs[move] || '<path d="M29 33c0-14 25-16 25 0 0 10-14 10-14 20m0 8h.01"/>';
+  return svgGraphic('<circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" opacity=".24" stroke-dasharray="1 4"/>' +
+    '<g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">' + shape + '</g>', '0 0 80 80');
+}
+function petEmblem(index) {
+  return svgGraphic('<circle cx="40" cy="40" r="36" fill="currentColor" opacity=".12"/><circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" opacity=".54" stroke-dasharray="2 5"/>' +
+    '<g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">' +
+    petArtwork[index] + '</g>', '0 0 80 80');
+}
+let visibleRoundKey = '';
+let burstTimer;
+function updateArenaArtwork(round, remaining) {
+  const stage = $('arena-stage');
+  const phase = !round ? 'ready' : remaining ? 'waiting' : 'revealed';
+  const key = round ? [signedIn, round.you, round.opponent, round.outcome].join('/') : signedIn + '/ready';
+  const newRound = visibleRoundKey !== key || stage.dataset.phase !== phase;
+  if (newRound) {
+    $('player-art').replaceChildren(arenaEmblem(round?.you));
+    $('opponent-art').replaceChildren(arenaEmblem(phase === 'revealed' ? round.opponent : undefined));
+    clearTimeout(burstTimer);
+    $('arena-particles').replaceChildren();
+    if (!reducedMotion.matches && stage.dataset.phase === 'waiting' && phase === 'revealed' && visibleRoundKey === key && round.outcome === 1) {
+      const palette = ['#00f5d4', '#ffb703', '#ff94c7', '#ccb5ff'];
+      const particles = Array.from({ length: 28 }, (_, index) => {
+        const angle = index * Math.PI * 2 / 28;
+        const radius = 32 + (index * 37 % 79);
+        const particle = element('i', undefined, 'burst-spark');
+        particle.style.setProperty('--spark', palette[index % palette.length]);
+        particle.style.setProperty('--spark-x', Math.cos(angle) * radius + 'px');
+        particle.style.setProperty('--spark-y', Math.sin(angle) * radius * .72 + 'px');
+        return particle;
+      });
+      $('arena-particles').append(...particles);
+      burstTimer = setTimeout(() => $('arena-particles').replaceChildren(), 980);
+    }
+    stage.dataset.phase = phase;
+    visibleRoundKey = key;
+  }
+  $('arena-count').textContent = remaining || '';
+}
+
 function renderRewards() {
   const user = profile();
   const day = todayKey();
@@ -1233,6 +1562,7 @@ function renderRewards() {
     const row = element('div', undefined, 'reward-row');
     const label = element('div');
     label.append(element('strong', name), element('p', (period === 'daily' ? 'Daily' : 'Milestone') + ' · ' + Math.min(progress, target) + '/' + target + ' · ' + coins + ' Coins'));
+    label.append(progressStrip(progress / target));
     const button = action(claimed ? 'Claimed' : 'Claim', () => {
       if (user.claimed[claimId] || (period === 'daily' && day !== todayKey())) { renderRewards(); return; }
       user.claimed[claimId] = true;
@@ -1247,17 +1577,18 @@ function renderRewards() {
   }));
   const collection = user.pets.map(index => {
     const pet = pets[index];
-    const row = element('div', undefined, 'reward-row');
-    const label = element('div');
-    label.append(element('strong', pet.icon + ' ' + pet.name), element('p', pet.description));
+    const row = element('article', undefined, 'pet-card');
+    const rarity = rarities[index];
+    row.dataset.rarity = rarity;
     const equipped = user.equipped === index;
+    row.dataset.equipped = String(equipped);
     const button = action(equipped ? 'Unequip' : 'Equip', () => {
       user.equipped = equipped ? null : index;
       persist();
       renderRewards();
     });
     button.setAttribute('aria-pressed', equipped);
-    row.append(label, button);
+    row.append(petEmblem(index), element('span', rarity, 'rarity-chip'), element('strong', pet.name), element('p', pet.description), button);
     return row;
   });
   $('pets').replaceChildren(...(collection.length ? collection : [element('p', 'Hatch a Mystery Egg to meet your first pet.')]));
@@ -1281,6 +1612,7 @@ function renderArena() {
   $('wallet').textContent = visibleCoins + ' Coins · ' + visibleEggs + ' unhatched ' + (visibleEggs === 1 ? 'egg' : 'eggs');
   $('hatch').disabled = !visibleEggs || user.pets.length === pets.length;
   for (const button of $('arena-moves').children) button.disabled = remaining > 0 || user.coins < 100;
+  updateArenaArtwork(round, remaining);
   $('arena-status').classList.toggle('countdown', remaining > 0);
   if (!round) $('arena-status').textContent = 'Choose your move to play.';
   else if (remaining) {
@@ -1306,6 +1638,7 @@ async function playArena(you) {
     if (outcome === 1) user.eggs++;
     user.arena = { you, opponent, outcome, revealAt: Date.now() + 3000 };
     persist();
+    updateIdentity();
     renderRewards();
   };
   if (navigator.locks) await navigator.locks.request('nexora-arena-' + key, settle);
@@ -1393,9 +1726,12 @@ setInterval(renderTimer, 250);
 
 function renderTaskProgress() {
   const tasks = profile().tasks;
-  $('task-progress').textContent = tasks.length
-    ? tasks.filter(task => task.done).length + ' of ' + tasks.length + ' complete'
-    : 'Add your first study task.';
+  const completed = tasks.filter(task => task.done).length;
+  $('task-progress').textContent = tasks.length ? completed + ' of ' + tasks.length + ' complete' : 'Add your first study task.';
+  const currentStrip = $('task-progress').nextElementSibling;
+  if (currentStrip?.classList.contains('progress-track')) {
+    currentStrip.firstElementChild.style.setProperty('--fraction', tasks.length ? completed / tasks.length : 0);
+  } else $('task-progress').after(progressStrip(tasks.length ? completed / tasks.length : 0));
 }
 function renderTasks() {
   const tasks = profile().tasks, list = $('tasks');
@@ -1442,10 +1778,90 @@ let audio, master, trackBus, scheduleTimer, customUrl;
 let musicPlaying = false, audioBusy = false, activeMusic = '';
 let audioRevision = 0;
 const volume = () => Number($('volume').value);
+let analyser, spectrumBins, spectrumFrame = 0, spectrumVisible = true;
+const spectrumCanvas = $('frequency');
+const spectrumContext = spectrumCanvas.getContext('2d');
+
+function paintSpectrum(live) {
+  const ctx = spectrumContext;
+  if (!ctx) return;
+  const width = spectrumCanvas.width, height = spectrumCanvas.height;
+  ctx.clearRect(0, 0, width, height);
+  const gradient = ctx.createLinearGradient(0, height, width, 0);
+  gradient.addColorStop(0, '#8568fd');
+  gradient.addColorStop(.54, '#00f5d4');
+  gradient.addColorStop(1, '#f5a5dc');
+  ctx.fillStyle = gradient;
+  if (live) analyser.getByteFrequencyData(spectrumBins);
+  const bars = 42, span = width / bars;
+  const frequencyBin = fraction => Math.floor(30 * (5200 / 30) ** fraction * (analyser.fftSize / audio.sampleRate));
+  for (let i = 0; i < bars; i++) {
+    const from = live ? Math.max(1, frequencyBin(i / bars)) : 0;
+    const to = live ? Math.min(spectrumBins.length - 1, Math.max(from, frequencyBin((i + 1) / bars))) : 0;
+    let peak = 0;
+    if (live) for (let bin = from; bin <= to; bin++) peak = Math.max(peak, spectrumBins[bin]);
+    const size = 3 + (peak / 255) ** 1.55 * (height - 12);
+    ctx.globalAlpha = live ? .38 + peak / 440 : .34;
+    ctx.fillRect(i * span + 3, (height - size) * .5, Math.max(2, span - 6), size);
+  }
+  ctx.globalAlpha = 1;
+}
+function spectrumRunning() {
+  return route === 'home' && musicPlaying && Boolean(analyser) && spectrumVisible && !reducedMotion.matches && !document.hidden;
+}
+function updateSpectrum() {
+  if (spectrumRunning()) {
+    if (spectrumFrame) return;
+    const draw = () => {
+      spectrumFrame = 0;
+      if (!spectrumRunning()) return;
+      paintSpectrum(true);
+      spectrumFrame = requestAnimationFrame(draw);
+    };
+    spectrumFrame = requestAnimationFrame(draw);
+  } else {
+    if (spectrumFrame) cancelAnimationFrame(spectrumFrame);
+    spectrumFrame = 0;
+    paintSpectrum(false);
+  }
+}
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    spectrumVisible = entry.isIntersecting;
+    updateSpectrum();
+  }).observe(spectrumCanvas);
+}
+document.addEventListener('visibilitychange', updateSpectrum);
+reducedMotion.addEventListener('change', updateSpectrum);
+function prepareAudioGraph() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  if (!audio) {
+    audio = new Audio();
+    master = audio.createGain();
+    master.gain.value = 0;
+  }
+  if (analyser) return;
+  analyser = audio.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.minDecibels = -100;
+  analyser.maxDecibels = -35;
+  analyser.smoothingTimeConstant = .82;
+  spectrumBins = new Uint8Array(analyser.frequencyBinCount);
+  master.disconnect();
+  master.connect(analyser);
+  analyser.connect(audio.destination);
+  if (audio.createMediaElementSource) {
+    try { audio.createMediaElementSource(uploadedAudio).connect(analyser); }
+    catch { /* The media element can play directly when source routing is unavailable. */ }
+  }
+}
+
 function updateMusic() {
   $('music-toggle').textContent = musicPlaying ? 'Pause' : 'Play';
   uploadedAudio.volume = volume();
   if (master) master.gain.setTargetAtTime(musicPlaying && activeMusic === 'curated' ? volume() * .72 : 0, audio.currentTime, .065);
+  updateSpectrum();
 }
 function stopCurated() {
   clearInterval(scheduleTimer);
@@ -1562,18 +1978,14 @@ $('music-toggle').addEventListener('click', async () => {
   button.disabled = audioBusy = true;
   $('music-status').textContent = '';
   try {
+    prepareAudioGraph();
     if ($('track').value === 'custom') {
       uploadedAudio.volume = volume();
-      await uploadedAudio.play();
+      await Promise.all([audio?.resume(), uploadedAudio.play()]);
       if (revision !== audioRevision || !profile()) { uploadedAudio.pause(); return; }
       activeMusic = 'custom';
     } else {
-      if (!audio) {
-        audio = new (window.AudioContext || window.webkitAudioContext)();
-        master = audio.createGain();
-        master.gain.value = 0;
-        master.connect(audio.destination);
-      }
+      if (!audio) throw Error('Web Audio unavailable');
       await audio.resume();
       if (revision !== audioRevision || !profile()) return;
       activeMusic = 'curated';

@@ -5,47 +5,75 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Nexora is an interactive K–12 learning platform with lessons, study tools, and the Nessie study tutor.">
   <title>Nexora · Learning Workspace</title>
+  <meta name="theme-color" content="#070913">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <script src="./curriculum.js" defer></script>
   <script src="./topics.js" defer></script>
   <script src="./script.js" defer></script>
 </head>
 <body>
+  <div class="cosmos" aria-hidden="true">
+    <div class="sky" data-sky="daylight"></div><div class="sky"></div>
+    <div class="aurora"></div>
+    <canvas id="starlight"></canvas>
+    <svg class="cosmic-grid" width="100%" height="100%" focusable="false">
+      <defs>
+        <pattern id="nexora-grid" width="58" height="58" patternUnits="userSpaceOnUse">
+          <path d="M0 58V0H58 M0 29h3m26-29v3" fill="none" stroke="currentColor" stroke-width=".7"/>
+          <circle cx="0" cy="0" r="1.45" fill="currentColor"/>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#nexora-grid)"/>
+    </svg>
+    <div class="grain"></div>
+  </div>
   <aside class="sidebar">
-    <a href="#home" class="brand"><span aria-hidden="true">✦</span> Nexora</a>
+    <a href="#home" class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><path d="M22 5 27 17 39 22 27 27 22 39 17 27 5 22 17 17Z"/><circle cx="22" cy="22" r="3"/></svg></span> Nexora</a>
     <nav aria-label="Workspace">
-      <a href="#home" data-route="home">⌂ <span>Dashboard</span></a>
-      <a href="#nessie" data-route="nessie">✧ <span>Nessie AI</span></a>
-      <a href="#missions" data-route="missions">◇ <span>Mission HQ</span></a>
-      <a href="#leaderboard" data-route="leaderboard">▤ <span>Leaderboard</span></a>
+      <a href="#home" data-route="home"><span>Dashboard</span></a>
+      <a href="#nessie" data-route="nessie"><span>Nessie AI</span></a>
+      <a href="#missions" data-route="missions"><span>Mission HQ</span></a>
+      <a href="#leaderboard" data-route="leaderboard"><span>Leaderboard</span></a>
     </nav>
     <div class="nav-caption">Subjects</div>
     <nav id="subjects-nav" aria-label="Subjects"></nav>
   </aside>
   <div class="workspace">
     <header class="topbar">
+      <a class="editorial-brand" href="#home"><span aria-hidden="true">N</span> Nexora</a>
       <label class="year-label" for="year">Year level <select id="year"></select></label>
       <div class="top-actions">
-        <button id="settings-open" type="button">Settings</button>
+        <button id="settings-open" type="button">Themes</button>
         <button id="auth-open" class="primary" type="button">Log in / Sign up</button>
       </div>
     </header>
     <main>
       <section id="welcome" class="view">
-        <header class="hero">
+        <header class="hero hero-welcome">
+          <div class="hero-graphic" aria-hidden="true"></div>
           <div class="eyebrow">Kindergarten to Year 12</div>
           <h1 tabindex="-1">Make progress<br>at your own pace.</h1>
           <p>Explore six subjects, get help from Nessie, and earn rewards as you learn.</p>
           <button class="hero-link" id="welcome-start" type="button">Get started</button>
         </header>
+        <div class="welcome-previews" aria-label="Explore Nexora">
+          <article class="card preview-card" data-preview="science"><div class="preview-art" aria-hidden="true"></div><h2>Explore six subjects</h2><p>From a 3D Solar System lab to interactive maths and hands-on Django.</p></article>
+          <article class="card preview-card" data-preview="nessie"><div class="preview-art" aria-hidden="true"></div><h2>Study with Nessie</h2><p>Ask questions, revisit your notes, or get a plan for your next study session.</p></article>
+          <article class="card preview-card" data-preview="missions"><div class="preview-art" aria-hidden="true"></div><h2>Take on missions</h2><p>Earn XP and Coins, battle in the arena, and hatch collectible pets.</p></article>
+        </div>
         <p class="local-note">Demo accounts and progress are stored in this browser. Choose a password you only use for this demo.</p>
       </section>
 
       <section id="home" class="view" hidden>
-        <header class="hero">
+        <header class="hero hero-home">
+          <div class="hero-graphic" aria-hidden="true"></div>
           <div class="eyebrow">Learning workspace</div>
           <h1 id="home-title" tabindex="-1"></h1>
-          <p id="student-stats"></p>
+          <p id="student-stats" class="visually-hidden" aria-hidden="true"></p>
+          <div id="stat-badges" class="stat-grid"></div>
           <div class="hero-actions"><a class="hero-link" href="#science">Open Science lab</a><button class="hero-link" id="import-home" type="button">Import Study Material</button></div>
         </header>
         <section aria-labelledby="subjects-title" class="lesson">
@@ -74,8 +102,9 @@
             </form>
             <ul id="tasks"></ul>
           </section>
-          <section class="card" aria-labelledby="music-title">
+          <section class="card music-card" aria-labelledby="music-title">
             <h2 id="music-title">Calm study music</h2>
+            <div class="frequency-stage" aria-hidden="true"><canvas id="frequency" width="660" height="100"></canvas></div>
             <div class="music-controls">
               <label>Soundscape <select id="track"><option>Midnight Lo-Fi Rhodes</option><option>Soft Rain &amp; Piano</option><option>Deep Focus Warm Pad</option><option>Cafe Study Ambience</option><option>Celestial Calm</option></select></label>
               <label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".35"></label>
@@ -89,10 +118,31 @@
       </section>
 
       <section id="subject" class="view" hidden>
-        <header class="page-header"><div class="eyebrow" id="subject-year"></div><h1 id="subject-title" tabindex="-1"></h1><p id="subject-intro"></p></header>
+        <a class="subject-back" href="#home">All subjects</a>
+        <header class="page-header subject-header">
+          <div id="subject-art" class="header-art" aria-hidden="true"></div>
+          <div class="eyebrow" id="subject-year"></div>
+          <h1 id="subject-title" tabindex="-1"></h1>
+          <div id="science-headline" hidden>Explore how the world works.</div>
+          <p id="science-description" hidden>Investigate forces, matter, living systems, and Earth through hands-on models. Then take your questions into space.</p>
+          <p id="subject-intro"></p>
+          <button type="button" id="science-tutor" hidden>Study with Nessie</button>
+        </header>
+        <div id="science-overview" hidden>
+          <button class="simulator-feature" id="simulator-jump" type="button">
+            <span class="simulator-icon" aria-hidden="true">◎</span>
+            <span class="simulator-copy"><strong>Solar System Explorer</strong><span>Compare planets and orbits in the interactive 3D lab.</span></span>
+            <span class="simulator-action">Open simulator</span>
+          </button>
+          <dl class="science-metrics">
+            <div><dt>5</dt><dd>Science topic folders</dd></div>
+            <div><dt>13</dt><dd>Year level settings</dd></div>
+            <div><dt>4</dt><dd>Hands-on models beyond astronomy</dd></div>
+          </dl>
+        </div>
         <nav id="topic-folders" class="pills folder-nav" aria-label="Subtopic folders"></nav>
         <div class="actions"><button class="primary" id="import-subject" type="button">Import Study Material</button><button id="material-jump" type="button" hidden>View study materials</button></div>
-        <div id="science-lab" class="lesson" hidden>
+        <div id="science-lab" class="lesson" tabindex="-1" hidden>
           <div class="actions"><button id="fullscreen" type="button" hidden>Fullscreen simulator</button></div>
           <div class="lab" id="lab">
             <iframe id="solar-frame" title="Interactive 3D Solar System Explorer" allowfullscreen hidden></iframe>
@@ -110,7 +160,7 @@
       </section>
 
       <section id="nessie" class="view" hidden>
-        <header class="page-header"><div class="eyebrow">Study tutor</div><h1 tabindex="-1">Meet Nessie <span class="mascot" aria-hidden="true">🦕</span></h1><p>Ask about your notes or the curriculum. Enable Wikipedia lookup for questions beyond your study materials.</p></header>
+        <header class="page-header tutor-header"><div class="header-art" id="nessie-art" aria-hidden="true"></div><div class="eyebrow">Study tutor</div><h1 tabindex="-1">Meet Nessie</h1><p>Ask about your notes or the curriculum. Enable Wikipedia lookup for questions beyond your study materials.</p></header>
         <section class="card chat-card">
           <div id="tutor-subjects" class="pills" role="group" aria-label="Tutor subject"></div>
           <div id="chat-log" role="log" aria-label="Conversation"></div>
@@ -124,10 +174,16 @@
       </section>
 
       <section id="goals" class="view" hidden>
-        <header class="page-header"><div class="eyebrow">Rewards</div><h1 tabindex="-1">Mission HQ</h1><p id="wallet"></p></header>
+        <header class="page-header mission-header"><div class="header-art" data-art="missions" aria-hidden="true"></div><div class="eyebrow">Rewards</div><h1 tabindex="-1">Mission HQ</h1><p id="wallet"></p></header>
         <section class="card"><h2>Study goals</h2><div id="goal-list"></div></section>
         <div class="dashboard-grid">
-          <section class="card"><h2>Rock–Paper–Scissors Battle Arena</h2><p>Each round costs 100 Coins. Win a Mystery Egg, get your Coins back on a draw, or try again after a loss.</p>
+          <section class="card arcade"><h2>Rock–Paper–Scissors Battle Arena</h2><p>Each round costs 100 Coins. Win a Mystery Egg, get your Coins back on a draw, or try again after a loss.</p>
+            <div class="arena-stage" id="arena-stage" aria-hidden="true">
+              <div class="fighter"><div id="player-art"></div><span>You</span></div>
+              <div class="versus">VS <strong id="arena-count"></strong></div>
+              <div class="fighter opponent"><div id="opponent-art"></div><span>Nexora</span></div>
+              <div id="arena-particles"></div>
+            </div>
             <div class="actions" id="arena-moves" role="group" aria-label="Choose your move">
               <button type="button" data-move="Rock">✊ Rock</button><button type="button" data-move="Paper">✋ Paper</button><button type="button" data-move="Scissors">✌ Scissors</button>
             </div>
@@ -139,7 +195,7 @@
       </section>
 
       <section id="leaderboard" class="view" hidden>
-        <header class="page-header"><div class="eyebrow">Rankings</div><h1 tabindex="-1">Leaderboard</h1><p>Compare XP with other accounts registered in this browser.</p></header>
+        <header class="page-header ranking-header"><div class="header-art" data-art="leaderboard" aria-hidden="true"></div><div class="eyebrow">Rankings</div><h1 tabindex="-1">Leaderboard</h1><p>Compare XP with other accounts registered in this browser.</p></header>
         <section class="card table-scroll"><table><thead><tr><th scope="col">Rank</th><th scope="col">Student</th><th scope="col">XP</th><th scope="col">Level</th><th scope="col">Active pet</th></tr></thead><tbody id="ranking"></tbody></table></section>
       </section>
       <p id="app-status" class="visually-hidden" role="status"></p>
