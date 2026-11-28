@@ -1,7 +1,7 @@
 'use strict';
 
 // Paste the public Solar System Vercel URL here, for example "https://your-project.vercel.app".
-const SOLAR_SYSTEM_URL = 'https://solar-system-model-xi.vercel.app/';
+const SOLAR_SYSTEM_URL = 'https://my-solar-system-umber.vercel.app/';
 
 const byId = id => document.getElementById(id);
 const views = [...document.querySelectorAll('.view')];
