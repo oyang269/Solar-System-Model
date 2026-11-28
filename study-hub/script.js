@@ -6,24 +6,12 @@ const SOLAR_SYSTEM_URL = 'https://my-solar-system-umber.vercel.app/';
 const $ = id => document.getElementById(id);
 const subjects = Object.keys(curriculum);
 const views = [...document.querySelectorAll('.view')];
-const accountKey = 'nexora.accounts.v1';
-const sessionKey = 'nexora.session.v1';
-const durations = { focus: 1500000, break: 300000 };
-const freshTimer = () => ({ mode: 'focus', remaining: durations.focus, deadline: null });
-
-function read(key, fallback) {
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
-  catch { return fallback; }
-}
 function write(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); }
   catch { $('app-status').textContent = 'Browser storage unavailable. Changes will last for this session.'; }
 }
 const accounts = Object.assign(Object.create(null), read(accountKey, {}));
 let signedIn = read(sessionKey, null);
-let authMode = 'login';
-let challenge = null;
-let authBusy = false;
 let route = null;
 let currentTopic = null;
 let tutorSubject = 'science';
@@ -35,11 +23,6 @@ const profile = () => accounts[signedIn]?.profile;
 const activeYear = () => profile()?.year ?? Number($('year').value);
 const bandFor = year => year < 3 ? 0 : year < 5 ? 1 : year < 7 ? 2 : year < 10 ? 3 : 4;
 const level = xp => Math.floor(xp / 100) + 1;
-const makeProfile = () => ({
-  year: activeYear(), coins: 100, xp: 0, eggs: 0, pets: [], equipped: null, tasks: [],
-  timer: freshTimer(), materials: [], completed: {}, totals: {}, daily: {}, claimed: {}, messages: []
-});
-
 const themes = [
   ['daylight', 'Soft Daylight'], ['nebula', 'Deep Nebula'], ['midnight', 'Midnight Focus'],
   ['aurora', 'Aurora Borealis'], ['library', 'Warm Study Library'], ['slate', 'Minimalist Slate']
@@ -291,7 +274,11 @@ function persist(key = signedIn) {
 }
 function updateIdentity() {
   const user = profile();
-  $('auth-open').textContent = user ? accounts[signedIn].name : 'Log in / Sign up';
+  $('auth-open').hidden = Boolean(user);
+  $('signup-open').hidden = Boolean(user);
+  $('account-name').hidden = !user;
+  $('logout').hidden = !user;
+  $('account-name').textContent = user ? accounts[signedIn].name : '';
   if (!user) return;
   $('year').value = user.year;
   $('home-title').textContent = 'Welcome, ' + accounts[signedIn].name;
@@ -324,6 +311,12 @@ function award(kind, subject) {
 
 function navigate(focus = false, force = false) {
   const [requested, folder] = location.hash.slice(1).split('/');
+  if (!profile() && ['nessie', 'missions', 'goals', 'leaderboard', ...subjects].includes(requested) &&
+      dashboardPage(location.hash).hash) {
+    // Replace the protected history entry so Back reaches the public dashboard.
+    location.replace(accountPage('login', location.hash));
+    return;
+  }
   const target = profile()
     ? (['home', 'nessie', 'missions', 'leaderboard', ...subjects].includes(requested) ? requested : requested === 'goals' ? 'missions' : 'home')
     : 'welcome';
@@ -408,134 +401,6 @@ function selectTheme(key) {
 selectTheme(read('nexora.theme', 'daylight'));
 $('settings-open').addEventListener('click', () => $('settings').showModal());
 
-function validName(name) { return /^[a-zA-Z0-9_]{3,24}$/.test(name); }
-function usernameTaken(key) { return Object.hasOwn(accounts, key) || Object.hasOwn(read(accountKey, {}), key); }
-function checkUsername() {
-  const name = $('username').value.trim();
-  const status = $('username-status');
-  status.textContent = '';
-  status.removeAttribute('data-state');
-  if (authMode !== 'signup' || !name) return;
-  const valid = validName(name);
-  const taken = valid && usernameTaken(name.toLowerCase());
-  status.dataset.state = valid && !taken ? 'success' : 'error';
-  status.textContent = !valid ? 'Use 3–24 letters, digits or underscores.'
-    : taken ? '✕ Username already taken. Try another.' : '✓ Username available';
-}
-function authScreen(mode) {
-  authMode = mode;
-  challenge = null;
-  $('auth-status').textContent = '';
-  $('verification').hidden = true;
-  $('signout').hidden = Boolean(!profile());
-  $('credentials').hidden = Boolean(profile());
-  $('auth-tabs').hidden = Boolean(profile());
-  if (profile()) $('signout-copy').textContent = 'Signed in as ' + accounts[signedIn].name + '.';
-  $('auth-submit').textContent = mode === 'signup' ? 'Create account' : 'Log in';
-  $('password').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
-  for (const button of $('auth-tabs').children) button.setAttribute('aria-pressed', button.dataset.auth === mode);
-  $('password').value = '';
-  checkUsername();
-}
-function openAuth(mode) {
-  authScreen(mode);
-  $('auth').showModal();
-}
-$('auth-open').addEventListener('click', () => openAuth('login'));
-$('welcome-start').addEventListener('click', () => openAuth('signup'));
-for (const button of $('auth-tabs').children) button.addEventListener('click', () => authScreen(button.dataset.auth));
-$('username').addEventListener('input', checkUsername);
-$('auth-back').addEventListener('click', () => authScreen(authMode));
-$('auth').addEventListener('close', () => { challenge = null; $('password').value = ''; });
-function saltForPassword() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), digit => digit.toString(16).padStart(2, '0')).join('');
-}
-async function digest(password, salt) {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const result = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: encoder.encode(salt), iterations: 150000 }, key, 256);
-  return Array.from(new Uint8Array(result), digit => digit.toString(16).padStart(2, '0')).join('');
-}
-
-$('credentials').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (authBusy) return;
-  const name = $('username').value.trim();
-  const key = name.toLowerCase();
-  const mode = authMode;
-  const stored = read(accountKey, {})[key];
-  const existing = accounts[key] || (Object.hasOwn(read(accountKey, {}), key) ? stored : null);
-  const status = $('auth-status');
-  if (!validName(name) || (mode === 'signup' && usernameTaken(key))) {
-    status.textContent = 'Choose a valid, available username.';
-    return;
-  }
-  if (mode === 'login' && !existing) {
-    status.textContent = 'Username or password is incorrect.';
-    return;
-  }
-  authBusy = true;
-  $('auth-submit').disabled = true;
-  try {
-    const salt = existing?.salt || saltForPassword();
-    const hash = await digest($('password').value, salt);
-    if (!$('auth').open || mode !== authMode) return;
-    if (mode === 'login' && hash !== existing.hash) {
-      status.textContent = 'Username or password is incorrect.';
-      return;
-    }
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    challenge = { key, name, salt, hash, mode, code: String(100000 + seed % 900000), expires: Date.now() + 300000, attempts: 0 };
-    $('mfa-display').textContent = challenge.code;
-    $('mfa-input').value = '';
-    $('credentials').hidden = true;
-    $('auth-tabs').hidden = true;
-    $('verification').hidden = false;
-    status.textContent = '';
-    $('mfa-input').focus();
-  } catch {
-    status.textContent = 'This browser could not verify the demo password. Try opening Nexora over HTTPS or localhost.';
-  } finally {
-    $('password').value = '';
-    $('auth-submit').disabled = false;
-    authBusy = false;
-  }
-});
-$('verification').addEventListener('submit', event => {
-  event.preventDefault();
-  if (!challenge || Date.now() > challenge.expires || challenge.attempts >= 5) {
-    authScreen(authMode);
-    $('auth-status').textContent = 'The code expired. Enter your credentials again.';
-    return;
-  }
-  if ($('mfa-input').value !== challenge.code) {
-    challenge.attempts++;
-    $('auth-status').textContent = 'That code did not match. Try the displayed demo code.';
-    return;
-  }
-  const { key, name, salt, hash, mode } = challenge;
-  if (mode === 'signup' && usernameTaken(key)) {
-    authScreen(mode);
-    $('auth-status').textContent = 'That username was just taken. Try another.';
-    return;
-  }
-  Object.assign(accounts, read(accountKey, {}));
-  if (mode === 'signup') {
-    const user = makeProfile();
-    if (!Object.keys(accounts).length) {
-      user.tasks = read('study-hub.tasks', []);
-      user.timer = read('study-hub.timer', freshTimer());
-    }
-    accounts[key] = { name, salt, hash, profile: user };
-    persist(key);
-  }
-  signedIn = key;
-  challenge = null;
-  write(sessionKey, signedIn);
-  $('auth').close();
-  updateIdentity();
-  navigate(true, true);
-});
 $('logout').addEventListener('click', () => {
   releaseAudio();
   researchController?.abort();
@@ -549,7 +414,6 @@ $('logout').addEventListener('click', () => {
   }
   signedIn = null;
   write(sessionKey, null);
-  $('auth').close();
   location.hash = 'home';
   updateIdentity();
   navigate(true, true);
@@ -2026,7 +1890,9 @@ uploadedAudio.addEventListener('ended', pauseMusic);
 
 window.addEventListener('storage', event => {
   if (event.key === accountKey && route === 'leaderboard') renderRanking();
-  if (event.key === accountKey && $('auth').open) checkUsername();
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) window.location.reload();
 });
 updateIdentity();
 navigate();

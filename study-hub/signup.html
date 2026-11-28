@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-theme="daylight">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create your account · Nexora</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./accounts.js" defer></script>
+  <script src="./auth.js" defer></script>
+</head>
+<body class="auth-page" data-auth-mode="signup">
+  <header class="auth-header">
+    <a class="auth-brand" href="./index.html"><span aria-hidden="true">N</span> Nexora</a>
+    <a href="./index.html">Back to Nexora</a>
+  </header>
+  <main class="auth-layout">
+    <div class="auth-art" aria-hidden="true">
+      <svg viewBox="0 0 300 300" focusable="false">
+        <circle cx="150" cy="150" r="113" fill="none" stroke="currentColor" opacity=".4" stroke-dasharray="2 7"/>
+        <circle cx="150" cy="150" r="78" fill="#96bc78" fill-opacity=".21" stroke="currentColor"/>
+        <ellipse cx="150" cy="150" rx="132" ry="52" transform="rotate(-32 150 150)" fill="none" stroke="currentColor"/>
+        <ellipse cx="150" cy="150" rx="132" ry="49" transform="rotate(36 150 150)" fill="none" stroke="currentColor" opacity=".52"/>
+        <circle cx="225" cy="226" r="10" fill="#f3c88f"/>
+        <circle cx="55" cy="177" r="8" fill="#c9ec9e"/>
+        <path d="M194 47v20m-10-10h20M85 223v14m-7-7h14" stroke="currentColor" stroke-width="2"/>
+      </svg>
+    </div>
+    <section class="card auth-panel" aria-labelledby="auth-title">
+      <h1 id="auth-title">Create your account</h1>
+      <p id="auth-intro">Set up your study space and start exploring.</p>
+      <noscript><p>Turn on JavaScript to use Nexora’s demo accounts.</p></noscript>
+      <form id="credentials" method="post" hidden>
+        <label for="username">Username</label>
+        <input id="username" name="username" required maxlength="24" autocomplete="username" aria-describedby="username-status">
+        <p id="username-status" class="auth-validation" role="status"></p>
+        <label for="password">Demo password</label>
+        <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+        <button id="auth-submit" class="primary" type="submit">Create account</button>
+      </form>
+      <form id="verification" method="post" hidden>
+        <p class="demo-code">Demo verification code <strong id="mfa-display"></strong></p>
+        <label for="mfa-input">Six-digit code</label>
+        <input id="mfa-input" name="verification-code" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}">
+        <div class="actions"><button id="verify-submit" class="primary" type="submit">Verify</button><button id="auth-back" type="button">Back</button></div>
+      </form>
+      <p id="auth-status" class="status" role="status"></p>
+      <p id="auth-switch">Already have an account? <a id="auth-switch-link" href="./login.html">Log in</a></p>
+      <p class="auth-note">Demo accounts and study progress are saved in this browser. Use a password just for this demo.</p>
+    </section>
+  </main>
+</body>
+</html>

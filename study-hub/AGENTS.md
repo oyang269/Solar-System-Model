@@ -7,3 +7,5 @@
 - Derive stats, streaks, pet rarity and avatar state from existing account data. Visual arena effects must never change settlement timing, rewards or pet buffs. The music visualizer reads the active Web Audio signal and stops drawing when paused or out of view.
 
 - Soft Daylight uses a warm paper background, forest-green navigation, restrained accents, and a spacious editorial layout. Use a dark illustrated hero and clear simulator entry on Science. Keep the cosmic treatments for the other selectable themes.
+
+- Serve login and sign-up as same-origin pages at `/login` and `/signup`. Share the existing demo account schema and verifier, keep the one-time code in memory, and accept only known dashboard hash routes as return destinations.

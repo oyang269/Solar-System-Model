@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./style.css">
   <script src="./curriculum.js" defer></script>
   <script src="./topics.js" defer></script>
+  <script src="./accounts.js" defer></script>
   <script src="./script.js" defer></script>
 </head>
 <body>
@@ -47,7 +48,10 @@
       <label class="year-label" for="year">Year level <select id="year"></select></label>
       <div class="top-actions">
         <button id="settings-open" type="button">Themes</button>
-        <button id="auth-open" class="primary" type="button">Log in / Sign up</button>
+        <a id="auth-open" class="top-link" href="./login.html">Log in</a>
+        <a id="signup-open" class="top-link top-link-primary" href="./signup.html">Sign up</a>
+        <span id="account-name" hidden></span>
+        <button id="logout" type="button" hidden>Log out</button>
       </div>
     </header>
     <main>
@@ -57,7 +61,7 @@
           <div class="eyebrow">Kindergarten to Year 12</div>
           <h1 tabindex="-1">Make progress<br>at your own pace.</h1>
           <p>Explore six subjects, get help from Nessie, and earn rewards as you learn.</p>
-          <button class="hero-link" id="welcome-start" type="button">Get started</button>
+          <a class="hero-link" id="welcome-start" href="./signup.html">Get started</a>
         </header>
         <div class="welcome-previews" aria-label="Explore Nexora">
           <article class="card preview-card" data-preview="science"><div class="preview-art" aria-hidden="true"></div><h2>Explore six subjects</h2><p>From a 3D Solar System lab to interactive maths and hands-on Django.</p></article>
@@ -215,22 +219,5 @@
     </form>
   </dialog>
   <dialog id="settings"><form method="dialog" class="dialog-heading"><h2>Theme &amp; background</h2><button aria-label="Close settings">×</button></form><div id="themes" class="theme-grid"></div></dialog>
-  <dialog id="auth" aria-labelledby="auth-title">
-    <form method="dialog" class="dialog-heading"><h2 id="auth-title">Nexora account</h2><button aria-label="Close account dialog">×</button></form>
-    <div class="pills" id="auth-tabs" role="group" aria-label="Account action"><button type="button" data-auth="login">Log in</button><button type="button" data-auth="signup">Sign up</button></div>
-    <form id="credentials">
-      <label>Username <input id="username" required maxlength="24" autocomplete="username" aria-describedby="username-status"></label>
-      <p id="username-status" role="status"></p>
-      <label>Demo password <input id="password" type="password" required minlength="8" autocomplete="current-password"></label>
-      <button id="auth-submit" class="primary" type="submit">Log in</button>
-    </form>
-    <form id="verification" hidden>
-      <p class="demo-code">Demo verification code <strong id="mfa-display"></strong></p>
-      <label>Six-digit code <input id="mfa-input" required inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
-      <div class="actions"><button class="primary" type="submit">Verify</button><button id="auth-back" type="button">Back</button></div>
-    </form>
-    <div id="signout" hidden><p id="signout-copy"></p><button class="primary" id="logout" type="button">Log out</button></div>
-    <p id="auth-status" class="status" role="status"></p>
-  </dialog>
 </body>
 </html>
