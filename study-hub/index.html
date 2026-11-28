@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fc">
+  <meta name="description" content="Plan a focus session, track your study tasks, and explore interactive lessons.">
+  <title>Student Study Hub</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./script.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Study Hub navigation">
+    <a href="#home" class="brand"><span aria-hidden="true">✦</span> Study Hub</a>
+    <nav aria-label="Subjects">
+      <a href="#home" data-route="home" aria-current="page"><span aria-hidden="true">⌂</span>Home</a>
+      <a href="#science" data-route="science"><span aria-hidden="true">◎</span>Science</a>
+      <a href="#math" data-route="math"><span aria-hidden="true">∑</span>Math</a>
+      <a href="#history" data-route="history"><span aria-hidden="true">◷</span>History</a>
+    </nav>
+  </aside>
+
+  <main>
+    <section id="home" class="view" aria-labelledby="home-title">
+      <header class="hero">
+        <div class="eyebrow">Student Study Hub</div>
+        <h1 id="home-title" tabindex="-1">Study dashboard</h1>
+        <p>Choose a subject or make time for a focused study session.</p>
+        <a class="hero-link" href="#science">Open the Solar System Lab</a>
+      </header>
+
+      <div class="dashboard-grid">
+        <section class="card" aria-labelledby="timer-title">
+          <h2 id="timer-title">Pomodoro timer</h2>
+          <p>Focus for 25 minutes, then take a 5-minute break.</p>
+          <div class="timer-modes" role="group" aria-label="Timer mode">
+            <button type="button" data-timer="focus" aria-pressed="true">Focus</button>
+            <button type="button" data-timer="break" aria-pressed="false">Break</button>
+          </div>
+          <div class="clock" id="clock" role="timer" aria-label="Time remaining">25:00</div>
+          <div class="actions">
+            <button id="timer-toggle" type="button" class="primary">Start</button>
+            <button id="timer-reset" type="button">Reset</button>
+          </div>
+          <p id="timer-status" class="status" role="status"></p>
+        </section>
+
+        <section class="card" aria-labelledby="checklist-title">
+          <h2 id="checklist-title">Study checklist</h2>
+          <p id="task-progress"></p>
+          <form id="task-form" class="task-form">
+            <label class="visually-hidden" for="task-input">New study task</label>
+            <input id="task-input" maxlength="120" placeholder="Add a study task" required>
+            <button class="primary" type="submit">Add</button>
+          </form>
+          <ul id="tasks"></ul>
+        </section>
+      </div>
+    </section>
+
+    <section id="science" class="view" aria-labelledby="science-title" hidden>
+      <header class="page-header">
+        <div class="eyebrow">Science</div>
+        <h1 id="science-title" tabindex="-1">Solar System Lab</h1>
+        <p>Use the 3D model to compare planets, measure scale, and investigate orbital motion.</p>
+      </header>
+      <div id="lab" class="lab">
+        <iframe id="solar-frame" title="Interactive 3D Solar System Explorer" allowfullscreen hidden></iframe>
+        <p id="lab-placeholder">Set the Solar System deployment URL in <code>study-hub/script.js</code> to open the simulator here. The lesson and quiz are available below.</p>
+      </div>
+      <a id="solar-link" class="lab-link" target="_blank" rel="noopener" hidden>Open the explorer in a new tab</a>
+
+      <section class="card lesson" aria-labelledby="lesson-title">
+        <h2 id="lesson-title">Guided lesson</h2>
+        <ol>
+          <li><strong>Compare planet types.</strong> Select Earth, Jupiter, and Neptune. Compare their classifications and the details you can see in their portraits.</li>
+          <li><strong>Test the scale.</strong> Switch to True Scale Preview. Explain why most planets are hard to see when Neptune’s orbit fits on the screen.</li>
+          <li><strong>Watch an orbit.</strong> Reset the view, return to Explorer View, and compare how much of their orbits Mercury and Jupiter travel in the same time.</li>
+        </ol>
+      </section>
+
+      <section class="card lesson" aria-labelledby="quiz-title">
+        <h2 id="quiz-title">Solar System quiz</h2>
+        <p>Answer all five questions to get your score and explanations.</p>
+        <form id="quiz">
+          <div id="quiz-questions"></div>
+          <div class="actions">
+            <button class="primary" type="submit">Check answers</button>
+            <button type="reset">Reset quiz</button>
+          </div>
+          <p id="quiz-score" class="status" role="status"></p>
+        </form>
+      </section>
+    </section>
+
+    <section id="math" class="view" aria-labelledby="math-title" hidden>
+      <header class="page-header">
+        <div class="eyebrow">Math</div>
+        <h1 id="math-title" tabindex="-1">Ratios and proportions</h1>
+        <p>Use a scale model to turn enormous distances into numbers you can work with.</p>
+      </header>
+      <section class="card lesson" aria-labelledby="math-practice-title">
+        <h2 id="math-practice-title">Practice</h2>
+        <p>In a scale drawing, 1 astronomical unit (AU) covers 4 cm. Earth is about 1 AU from the Sun, and Jupiter is about 5.2 AU away.</p>
+        <details><summary>How far from the Sun should you draw Jupiter?</summary><p>20.8 cm. Multiply 5.2 AU by 4 cm per AU.</p></details>
+        <details><summary>A planet is drawn 6 cm from the Sun. How many AU is that?</summary><p>1.5 AU. Divide 6 cm by 4 cm per AU.</p></details>
+      </section>
+    </section>
+
+    <section id="history" class="view" aria-labelledby="history-title" hidden>
+      <header class="page-header">
+        <div class="eyebrow">History</div>
+        <h1 id="history-title" tabindex="-1">How we mapped the Solar System</h1>
+        <p>Three milestones that changed how people understood the planets.</p>
+      </header>
+      <section class="card lesson" aria-labelledby="history-timeline-title">
+        <h2 id="history-timeline-title">Timeline</h2>
+        <dl class="timeline">
+          <div><dt>1543</dt><dd>Nicolaus Copernicus publishes his Sun-centered model of planetary motion.</dd></div>
+          <div><dt>1610</dt><dd>Galileo Galilei observes four moons orbiting Jupiter, showing that some celestial bodies orbit something other than Earth.</dd></div>
+          <div><dt>1846</dt><dd>Neptune is observed near a position predicted from irregularities in Uranus’s orbit.</dd></div>
+        </dl>
+        <details><summary>Which milestone used one planet to locate another?</summary><p>Neptune’s discovery. Changes in Uranus’s motion helped astronomers predict where to look.</p></details>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

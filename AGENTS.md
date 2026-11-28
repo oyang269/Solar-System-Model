@@ -1,6 +1,12 @@
-# Solar System Explorer
+# Study Apps Monorepo
 
-- Keep the website buildless. The root entry point is index.html with style.css and script.js. Use native HTML, CSS and JavaScript and keep art procedural.
+- Deploy `solar-system/` and `study-hub/` as separate static projects. Each owns its HTML, CSS and JavaScript entry points and has no build step or shared runtime assets.
+- The Study Hub starts on the dashboard and supports hash navigation for Science, Math and History. Store the Pomodoro session and checklist in browser-local storage. Keep the lesson and quiz usable while the deployed iframe URL is being configured.
+- Set `SOLAR_SYSTEM_URL` at the top of `study-hub/script.js` to the public Solar System deployment URL. Local whole-repository previews may use the sibling Solar System folder.
+
+## Solar System Explorer
+
+- Keep the website buildless. The entry point in `solar-system/` is `index.html` with relative links to `style.css` and `script.js`. Use native HTML, CSS and JavaScript and keep art procedural.
 - Use a deep-space #05070d backdrop, a twinkling canvas starfield, restrained glass controls, readable contrast and keyboard-accessible planet selection. Respect reduced-motion preferences.
 - Explorer View compresses diameters and orbital distances independently. True Scale Preview uses one pixels-per-kilometre factor for the Sun, mean planet diameters and orbital radii. Labels and hit targets are interface overlays and retain readable screen dimensions.
 - Render textured spheres and rings as depth-tested 3D geometry with a rotatable orthographic camera. Orthographic projection keeps the true-scale size conversion independent of depth. Keep the projected orbit paths and accessible screen-space controls aligned with the camera.
